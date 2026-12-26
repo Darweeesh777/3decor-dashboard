@@ -1,0 +1,175 @@
+import uuid
+from decimal import Decimal
+from pathlib import Path
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models
+from django.urls import reverse
+
+MAX_UPLOAD_MB = 10
+IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
+
+# Work stages from the approved design, with their default share of the build budget.
+DEFAULT_STAGES = [
+    ("مباني", 95), ("محارة", 160), ("تأسيس", 240), ("عزل", 60),
+    ("أرضيات", 330), ("دهانات", 255), ("نجارة", 220), ("تسليم", 120),
+]
+BUDGET_SHARE_OF_CONTRACT = Decimal("0.80")
+ORDINALS = ["الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة", "التاسعة", "العاشرة"]
+
+
+def validate_image(f):
+    if Path(f.name).suffix.lower() not in IMAGE_EXTS:
+        raise ValidationError("الصورة يجب أن تكون JPG أو PNG أو WEBP.")
+    if f.size > MAX_UPLOAD_MB * 1024 * 1024:
+        raise ValidationError(f"حجم الصورة أكبر من {MAX_UPLOAD_MB} ميجابايت.")
+
+
+def project_upload(instance, filename):
+    project_id = getattr(instance, "project_id", None) or getattr(instance, "pk", None) or "new"
+    return f"projects/{project_id}/{uuid.uuid4().hex[:12]}{Path(filename).suffix.lower()}"
+
+
+class Project(models.Model):
+    class Status(models.TextChoices):
+        NEW = "new", "جديد"
+        IN_PROGRESS = "in_progress", "قيد التنفيذ"
+        ON_HOLD = "on_hold", "متوقف"
+        COMPLETED = "completed", "مكتمل"
+
+    name = models.CharField("اسم المشروع", max_length=160)
+    client = models.ForeignKey(
+        settings.AUTH_USER_MODEL, verbose_name="العميل", on_delete=models.PROTECT,
+        related_name="projects", limit_choices_to={"role": "client"},
+    )
+    address = models.CharField("العنوان", max_length=255)
+    area = models.DecimalField("المساحة (م²)", max_digits=8, decimal_places=1, validators=[MinValueValidator(Decimal("1"))])
+    contract_value = models.DecimalField("قيمة التعاقد", max_digits=14, decimal_places=2, validators=[MinValueValidator(Decimal("1"))])
+    start_date = models.DateField("تاريخ البدء")
+    expected_end_date = models.DateField("تاريخ التسليم المتوقع", null=True, blank=True)
+    status = models.CharField("الحالة", max_length=16, choices=Status.choices, default=Status.NEW)
+    progress = models.PositiveSmallIntegerField("نسبة التنفيذ", default=0, validators=[MaxValueValidator(100)])
+    cover_image = models.ImageField("صورة الغلاف (التصميم المعتمد)", upload_to=project_upload, blank=True, validators=[validate_image])
+    before_image = models.ImageField("صورة الموقع قبل البدء", upload_to=project_upload, blank=True, validators=[validate_image])
+    model_raw = models.ImageField("مجسم الشقة قبل التشطيب", upload_to=project_upload, blank=True, validators=[validate_image])
+    model_done = models.ImageField("مجسم الشقة بعد التشطيب", upload_to=project_upload, blank=True, validators=[validate_image])
+    notes = models.TextField("ملاحظات", blank=True)
+    is_demo = models.BooleanField(default=False)
+    created_at = models.DateTimeField("تاريخ الإنشاء", auto_now_add=True)
+    updated_at = models.DateTimeField("آخر تحديث", auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
+        verbose_name = "مشروع"
+        verbose_name_plural = "المشروعات"
+
+    def __str__(self):
+        return self.name
+
+    def get_absolute_url(self):
+        return reverse("project_detail", args=[self.pk])
+
+    @property
+    def code(self):
+        return f"3D-{self.pk:04d}" if self.pk else "—"
+
+    def create_default_stages(self):
+        total = sum(w for _, w in DEFAULT_STAGES)
+        build_budget = self.contract_value * BUDGET_SHARE_OF_CONTRACT
+        for order, (name, weight) in enumerate(DEFAULT_STAGES):
+            budget = (build_budget * weight / total / 500).quantize(Decimal("1")) * 500
+            Stage.objects.create(project=self, name=name, budget=budget, order=order)
+
+    def create_default_installments(self, shares=(25, 25, 20, 20, 10)):
+        """Contract split into installments spread evenly from the start date to the expected delivery."""
+        from datetime import timedelta
+
+        start = self.start_date
+        end = self.expected_end_date or (start + timedelta(days=30 * 8))
+        span = max((end - start).days, len(shares))
+        amounts = [(self.contract_value * s / 100).quantize(Decimal("1")) for s in shares]
+        amounts[-1] += self.contract_value - sum(amounts)  # keep the total exact
+        for i, amount in enumerate(amounts):
+            due = start + timedelta(days=round(span * i / (len(shares) - 1))) if len(shares) > 1 else start
+            Installment.objects.create(project=self, order=i, amount=amount, due_date=due)
+
+    def stage_progress(self):
+        """Each stage's completion, derived from overall progress and the stages' budget weights."""
+        stages = list(self.stages.all())
+        total = sum(s.budget for s in stages) or Decimal(1)
+        done_before = Decimal(0)
+        result = []
+        for s in stages:
+            start = done_before / total * 100
+            done_before += s.budget
+            end = done_before / total * 100
+            width = (end - start) or Decimal(1)
+            frac = max(Decimal(0), min(Decimal(1), (Decimal(self.progress) - start) / width))
+            result.append((s, float(frac)))
+        return result
+
+    @property
+    def current_stage(self):
+        rows = self.stage_progress()
+        for s, d in rows:
+            if 0 < d < 1:
+                return s.name
+        for s, d in rows:
+            if d == 0:
+                return s.name
+        return "التسليم" if rows else ""
+
+
+class Stage(models.Model):
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="stages")
+    name = models.CharField("المرحلة", max_length=80)
+    budget = models.DecimalField("الميزانية", max_digits=14, decimal_places=2, default=0, validators=[MinValueValidator(0)])
+    order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return self.name
+
+
+class Installment(models.Model):
+    """One row of the client's payment schedule. Paid status is derived from recorded payments."""
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="installments")
+    order = models.PositiveSmallIntegerField(default=0)
+    amount = models.DecimalField("المبلغ", max_digits=14, decimal_places=2, validators=[MinValueValidator(Decimal("1"))])
+    due_date = models.DateField("تاريخ الاستحقاق")
+    note = models.CharField("ملاحظة", max_length=160, blank=True)
+
+    class Meta:
+        ordering = ["order", "due_date", "id"]
+
+    @property
+    def label(self):
+        return f"الدفعة {ORDINALS[self.order]}" if self.order < len(ORDINALS) else f"الدفعة {self.order + 1}"
+
+    @property
+    def ordinal(self):
+        return ORDINALS[self.order] if self.order < len(ORDINALS) else str(self.order + 1)
+
+
+class ProjectImage(models.Model):
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="images")
+    image = models.ImageField("الصورة", upload_to=project_upload, validators=[validate_image])
+    caption = models.CharField("الوصف", max_length=120, blank=True)
+    shared_with_client = models.BooleanField("تظهر للعميل", default=True)
+    # Optional position (in %) of a room label on the apartment model, for the client's room tour.
+    hotspot_x = models.FloatField(null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(100)])
+    hotspot_y = models.FloatField(null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(100)])
+    order = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["order", "-created_at"]
+
+    @property
+    def has_hotspot(self):
+        return self.hotspot_x is not None and self.hotspot_y is not None

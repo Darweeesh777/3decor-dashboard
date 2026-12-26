@@ -1,0 +1,277 @@
+/* 3DECOR — progressive enhancement for server-rendered pages. Every page works without it. */
+{
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const F = v => Math.round(Math.abs(v)).toLocaleString('en-US');
+const S = v => (v < 0 ? '−' : '+') + F(v);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const toNum = s => +String(s || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d.]/g, '') || 0;
+
+/* ---------- the 3D apartment: finished part grows from the right; the cut keeps the logo's 19° slope ---------- */
+function cutAt(g, lo, hi, asp) {
+  const x = hi - (hi - lo) * g / 100, s = Math.tan(19 * Math.PI / 180) / asp * 50;
+  return { x, s, cp: `polygon(${x + s}% 0,140% 0,140% 100%,${x - s}% 100%)`, rp: `polygon(-40% 0,${x + s}% 0,${x - s}% 100%,-40% 100%)` };
+}
+function setHouse(h, g) {
+  if (!h) return;
+  const c = cutAt(g, 8, 96, 4 / 3);
+  const done = $('.m.done', h), raw = $('.m.raw', h), ln = $('.cut polygon', h);
+  if (done) done.style.clipPath = c.cp;
+  if (raw) raw.style.clipPath = c.rp;
+  if (ln) { ln.setAttribute('points', `${c.s * 4 - 1},0 ${c.s * 4 + 1},0 ${-c.s * 4 + 1},300 ${-c.s * 4 - 1},300`); ln.style.transform = `translateX(${c.x * 4}px)`; }
+  h.setAttribute('aria-label', `مجسم الشقة، نسبة التنفيذ ${Math.round(g)}%`);
+}
+$$('.house[data-g]').forEach(h => setHouse(h, +h.dataset.g));
+
+/* ---------- dashboard: choose a project in the strip ---------- */
+const stripData = $('#strip-data');
+if (stripData) {
+  const P = JSON.parse(stripData.textContent);
+  const pick = $('#pick'), house = $('#home-house');
+  const pickHTML = p => `<div><h2>${esc(p.name)}</h2><span class="lab">اكتمل <bdi dir="ltr">${p.progress}%</bdi>${p.stage ? '، والآن ' + esc(p.stage) : ''} · ${esc(p.status)}</span></div>
+    <div class="trio"><div class="lab">محصّل<span class="f" style="color:#fff"><bdi dir="ltr">${F(p.collected)}</bdi></span></div>
+    <div class="lab">مصروف<span class="f" style="color:#fff"><bdi dir="ltr">${F(p.spent)}</bdi></span></div>
+    <div class="lab">الرصيد<span class="f ${p.net < 0 ? 'neg' : ''}" ${p.net < 0 ? '' : 'style="color:#fff"'}><bdi dir="ltr">${S(p.net)}</bdi></span></div></div>
+    <div class="acts"><a class="btn pri" href="${p.url}">افتح المشروع</a><button class="btn sec" type="button" data-add="out" data-p="${p.id}">سجّل مصروفًا</button><button class="btn sec" type="button" data-add="in" data-p="${p.id}">سجّل دفعة</button></div>`;
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-sel]');
+    if (!b) return;
+    const p = P.find(x => x.id == b.dataset.sel);
+    if (!p) return;
+    pick.innerHTML = pickHTML(p);
+    if (house) {
+      $('.m.raw', house).style.setProperty('--img', `url("${p.raw}")`);
+      $('.m.done', house).style.setProperty('--img', `url("${p.done}")`);
+      house.classList.toggle('mir', !!p.mirror);
+      setHouse(house, p.progress);
+    }
+    $$('[data-sel]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  });
+}
+
+/* ---------- chart readout ---------- */
+function showMo(b) {
+  $$('.mo').forEach(x => x.classList.toggle('on', x === b));
+  const r = $('#read');
+  if (r) r.innerHTML = `<b>${esc(b.dataset.label)}</b>: محصّل <bdi dir="ltr">${F(b.dataset.in)}</bdi>، مصروف <bdi dir="ltr">${F(b.dataset.out)}</bdi>، الفرق <bdi dir="ltr">${S(b.dataset.in - b.dataset.out)}</bdi>`;
+}
+document.addEventListener('pointerover', e => { const b = e.target.closest && e.target.closest('.mo'); if (b) showMo(b); });
+document.addEventListener('focusin', e => { const b = e.target.closest && e.target.closest('.mo'); if (b) showMo(b); });
+
+/* ---------- project page: drag to preview progress, then save ---------- */
+const wipe = $('[data-wipe="project"]');
+if (wipe) {
+  const h = $('#project-house'), save = $('#progress-save'), out = $('#progress-out'), orig = +wipe.value;
+  wipe.addEventListener('input', () => {
+    h.classList.add('live'); setHouse(h, +wipe.value);
+    if (save) { save.hidden = +wipe.value === orig; out.textContent = wipe.value + '%'; }
+  });
+  $('#progress-reset')?.addEventListener('click', () => { wipe.value = orig; setHouse(h, orig); save.hidden = true; });
+}
+
+/* ---------- client hero: before / after ---------- */
+const hero = $('.hero[data-before]');
+if (hero) {
+  const range = $('[data-wipe="hero"]', hero);
+  const draw = () => {
+    const a = hero.clientWidth / hero.clientHeight, c = cutAt(+range.value, 0, 100, a);
+    $('.im.d', hero).style.clipPath = c.cp;
+    const l = $('.hl', hero); l.setAttribute('x1', c.x + c.s + '%'); l.setAttribute('x2', c.x - c.s + '%');
+  };
+  range.addEventListener('input', draw); addEventListener('resize', draw); draw();
+}
+
+/* ---------- room tour ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-room]');
+  if (!b) return;
+  $$('.hot').forEach(x => x.setAttribute('aria-pressed', x === b));
+  const rp = $('#rp');
+  rp.style.backgroundImage = `url("${b.dataset.room}")`;
+  $('.cap', rp).textContent = b.dataset.caption || '';
+});
+
+/* ---------- lightbox ---------- */
+const lb = $('#lb');
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-lb]');
+  if (!b || !lb) return;
+  $('.pic', lb).style.backgroundImage = `url("${b.dataset.lb}")`;
+  lb.showModal();
+});
+
+/* ---------- money inputs: 1500000 → 1,500,000 as you type ---------- */
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (!el.classList || !el.classList.contains('money')) return;
+  const raw = el.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d.]/g, '');
+  const [i, d] = raw.split('.');
+  el.value = i ? (+i).toLocaleString('en-US') + (d !== undefined ? '.' + d.slice(0, 2) : '') : '';
+});
+
+/* ---------- record payment / expense dialog ---------- */
+const dlg = $('#txn');
+if (dlg) {
+  const data = JSON.parse($('#txn-data').textContent);
+  const forms = { in: $('#txn-in', dlg), out: $('#txn-out', dlg) };
+  let mode = 'out';
+  const cur = () => forms[mode];
+  const after = () => {
+    const f = cur(), pid = $('[name$="project"]', f).value, p = data[pid];
+    const v = toNum($('.money', f).value);
+    const box = $('.aft', f);
+    if (!p) { box.hidden = true; return; }
+    box.hidden = false;
+    const b = p.net + (mode === 'in' ? 1 : -1) * v;
+    const o = $('.aft .f', f); o.innerHTML = `<bdi dir="ltr">${S(b)}</bdi>`; o.classList.toggle('late', b < 0);
+    $('.client-name', f) && ($('.client-name', f).textContent = p.client ? 'العميل: ' + p.client : '');
+  };
+  const fillStages = () => {
+    const f = forms.out, sel = $('[name="exp-stage"]', f), pid = $('[name="exp-project"]', f).value;
+    const keep = sel.value;
+    sel.innerHTML = '<option value="">بدون مرحلة</option>' + (data[pid]?.stages || []).map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join('');
+    if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
+  };
+  const setMode = m => {
+    mode = m;
+    forms.in.hidden = m !== 'in'; forms.out.hidden = m !== 'out';
+    $$('[data-mode]', dlg).forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
+    $('#txn-title').textContent = m === 'in' ? 'سجّل دفعة' : 'سجّل مصروفًا';
+    after();
+  };
+  const open = (m, pid) => {
+    Object.values(forms).forEach(f => { f.reset(); $('[name="next"]', f).value = location.pathname + location.search; });
+    if (pid) Object.values(forms).forEach(f => { $('[name$="project"]', f).value = pid; });
+    fillStages(); setMode(m); dlg.showModal();
+    setTimeout(() => $('.money', cur()).focus(), 30);
+  };
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-add]');
+    if (!b) return;
+    e.preventDefault();
+    open(b.dataset.add, b.dataset.p || $('[data-current-project]')?.dataset.currentProject || '');
+  });
+  $$('[data-mode]', dlg).forEach(b => b.addEventListener('click', () => {
+    const pid = $('[name$="project"]', cur()).value;
+    setMode(b.dataset.mode);
+    if (pid) { $('[name$="project"]', cur()).value = pid; fillStages(); after(); }
+  }));
+  Object.values(forms).forEach(f => {
+    f.addEventListener('input', after); f.addEventListener('change', after);
+    f.addEventListener('submit', e => {
+      if (!toNum($('.money', f).value)) { e.preventDefault(); $('.money', f).focus(); $('.money', f).classList.add('shake'); setTimeout(() => $('.money', f).classList.remove('shake'), 500); }
+    });
+  });
+  $('[name="exp-project"]', forms.out).addEventListener('change', fillStages);
+  $$('[data-close]', dlg).forEach(b => b.addEventListener('click', () => dlg.close()));
+  if (location.hash === '#add-in' || location.hash === '#add-out') open(location.hash.slice(5), '');
+}
+
+/* ---------- show / hide password ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-pw]');
+  if (!b) return;
+  const i = b.parentElement.querySelector('input'); const show = i.type === 'password';
+  i.type = show ? 'text' : 'password'; b.textContent = show ? 'إخفاء' : 'إظهار';
+  b.setAttribute('aria-label', show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور');
+});
+
+/* ---------- busy state on submit ---------- */
+document.addEventListener('submit', e => {
+  const f = e.target;
+  if (e.defaultPrevented) return;
+  const b = f.querySelector('[data-busy]');
+  if (b) { b.classList.add('is-busy'); b.dataset.label = b.innerHTML; b.innerHTML = `<span class="spin" aria-hidden="true"></span> ${esc(b.dataset.busy)}`; }
+});
+addEventListener('pageshow', () => $$('[data-busy].is-busy').forEach(b => { b.classList.remove('is-busy'); if (b.dataset.label) b.innerHTML = b.dataset.label; }));
+
+/* ---------- confirm destructive actions ---------- */
+document.addEventListener('submit', e => {
+  const msg = e.target.dataset.confirm;
+  if (msg && !confirm(msg)) e.preventDefault();
+}, true);
+
+/* ---------- project form: client account section ---------- */
+const modeRadios = $$('input[name="client_mode"]');
+if (modeRadios.length) {
+  const sync = () => {
+    const m = $('input[name="client_mode"]:checked')?.value || 'new';
+    $$('[data-client-mode]').forEach(el => el.hidden = el.dataset.clientMode !== m);
+  };
+  modeRadios.forEach(r => r.addEventListener('change', sync)); sync();
+  const name = $('#id_client_full_name'), user = $('#id_client_username');
+  let touched = !!user.value, t;
+  user.addEventListener('input', () => { touched = !!user.value; });
+  name.addEventListener('input', () => {
+    if (touched) return;
+    clearTimeout(t);
+    t = setTimeout(async () => {
+      if (!name.value.trim()) { user.value = ''; return; }
+      try {
+        const r = await fetch(user.dataset.suggestUrl + '?name=' + encodeURIComponent(name.value), { headers: { 'X-Requested-With': 'fetch' } });
+        if (r.ok) { const j = await r.json(); if (!touched) user.value = j.username; }
+      } catch (_) { /* the server suggests one on save anyway */ }
+    }, 250);
+  });
+}
+
+/* ---------- file inputs: preview and file name ---------- */
+document.addEventListener('change', e => {
+  const i = e.target;
+  if (i.type !== 'file') return;
+  const drop = i.closest('.drop');
+  const name = drop && $('.fname', drop);
+  if (name) name.textContent = i.files.length > 1 ? `${i.files.length} ملفات مختارة` : (i.files[0]?.name || name.dataset.empty || '');
+  const pv = i.dataset.preview && document.getElementById(i.dataset.preview);
+  if (pv && i.files[0] && i.files[0].type.startsWith('image/')) {
+    const url = URL.createObjectURL(i.files[0]);
+    pv.style.backgroundImage = `url("${url}")`; pv.textContent = '';
+  }
+});
+
+/* ---------- place a room label on the apartment model ---------- */
+document.addEventListener('click', e => {
+  const m = e.target.closest('[data-place]');
+  if (!m) return;
+  const r = m.getBoundingClientRect();
+  const x = ((e.clientX - r.left) / r.width * 100).toFixed(1), y = ((e.clientY - r.top) / r.height * 100).toFixed(1);
+  const f = document.getElementById(m.dataset.place);
+  f.querySelector('[name="hotspot_x"]').value = x; f.querySelector('[name="hotspot_y"]').value = y;
+  const dot = m.querySelector('.hot'); dot.hidden = false; dot.style.left = x + '%'; dot.style.top = y + '%';
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-clear-spot]');
+  if (!b) return;
+  const f = document.getElementById(b.dataset.clearSpot);
+  f.querySelector('[name="hotspot_x"]').value = ''; f.querySelector('[name="hotspot_y"]').value = '';
+  const dot = f.querySelector('.hot'); if (dot) dot.hidden = true;
+});
+
+/* ---------- user menu ---------- */
+const um = $('.um');
+if (um) {
+  const btn = $('button', um), menu = $('.menu', um);
+  btn.addEventListener('click', () => { const open = menu.hidden; menu.hidden = !open; btn.setAttribute('aria-expanded', open); });
+  document.addEventListener('click', e => { if (!um.contains(e.target)) { menu.hidden = true; btn.setAttribute('aria-expanded', false); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { menu.hidden = true; btn.setAttribute('aria-expanded', false); } });
+}
+
+/* ---------- toasts ---------- */
+$$('.toast').forEach((t, i) => {
+  $('button', t)?.addEventListener('click', () => t.remove());
+  if (!t.classList.contains('error')) setTimeout(() => { t.style.transition = 'opacity .4s'; t.style.opacity = 0; setTimeout(() => t.remove(), 400); }, 5200 + i * 600);
+});
+
+/* ---------- clickable table rows ---------- */
+document.addEventListener('click', e => {
+  const tr = e.target.closest('tr[data-href]');
+  if (tr && !e.target.closest('a,button,input,form')) location.href = tr.dataset.href;
+});
+
+/* ---------- copy credentials ---------- */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-copy]');
+  if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'تم النسخ'; setTimeout(() => b.textContent = 'نسخ بيانات الدخول', 2000); } catch (_) { /* clipboard blocked: the text stays visible */ }
+});
+}

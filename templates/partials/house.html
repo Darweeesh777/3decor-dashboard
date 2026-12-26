@@ -1,0 +1,9 @@
+{% comment %}The 3D apartment: raw model and finished model, split at the progress line (approved design).{% endcomment %}
+<div class="house{% if h.mirror %} mir{% endif %}" {% if id %}id="{{ id }}"{% endif %} data-g="{{ h.progress }}" role="img" aria-label="مجسم الشقة، نسبة التنفيذ {{ h.progress }}%">
+  <div class="m raw" style="--img:url('{{ h.raw }}')"></div>
+  <div class="m done" style="--img:url('{{ h.done }}')"></div>
+  <svg class="cut" viewBox="0 0 400 300" aria-hidden="true">
+    <defs><linearGradient id="lg{{ id|default:'h' }}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF5A1F" stop-opacity="0"/><stop offset=".25" stop-color="#FF5A1F"/><stop offset=".8" stop-color="#FF5A1F"/><stop offset="1" stop-color="#FF5A1F" stop-opacity="0"/></linearGradient></defs>
+    <polygon points="0,0 0,0 0,300 0,300" fill="url(#lg{{ id|default:'h' }})"/>
+  </svg>
+</div>

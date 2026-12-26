@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block header_class %}solid{% endblock %}
+{% block body %}
+<main class="page"><div class="wrap" style="max-width:760px">
+  <div class="crumb"><a href="{% url 'transactions' %}">الحركات المالية</a>{% if obj %}<span>/</span><a href="{% url 'txn_detail' kind obj.pk %}">{{ obj.label }}</a>{% endif %}</div>
+  <div class="page-head"><div><h1>{{ title }}</h1><p>{% if kind == 'payment' %}مبلغ استلمته من العميل على مشروعه.{% else %}تكلفة على المشروع. لا تظهر للعميل.{% endif %}</p></div></div>
+  <form method="post" enctype="multipart/form-data" class="panel d form" novalidate>
+    {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+    {% if form.errors %}<div class="errors" role="alert">راجع الحقول المميزة باللون الأحمر.{% for e in form.non_field_errors %} {{ e }}{% endfor %}</div>{% endif %}
+    {% include "partials/field.html" with field=form.amount %}
+    <div class="fg">
+      {% include "partials/field.html" with field=form.project cls="span" %}
+      {% if kind == 'payment' %}{% include "partials/field.html" with field=form.payment_type %}{% else %}{% include "partials/field.html" with field=form.category %}{% include "partials/field.html" with field=form.stage %}{% endif %}
+      {% include "partials/field.html" with field=form.date %}
+      {% include "partials/field.html" with field=form.method %}
+      {% include "partials/field.html" with field=form.description cls="span" %}
+      {% include "partials/field.html" with field=form.notes cls="span" %}
+      {% include "partials/field.html" with field=form.receipt cls="span" hint="صورة أو PDF، حتى 10 ميجابايت" %}
+    </div>
+    <div class="form-actions"><button class="btn pri" type="submit" data-busy="جارٍ الحفظ">حفظ</button><a class="btn ghost" href="{% if obj %}{% url 'txn_detail' kind obj.pk %}{% else %}{% url 'transactions' %}{% endif %}">إلغاء</a></div>
+  </form>
+</div></main>
+{% endblock %}

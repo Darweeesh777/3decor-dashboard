@@ -1,0 +1,12 @@
+from django.urls import path
+
+from . import views
+
+urlpatterns = [
+    path("transactions/", views.transactions, name="transactions"),
+    path("transactions/settings/", views.finance_settings, name="finance_settings"),
+    path("transactions/<str:kind>/new/", views.txn_new, name="txn_new"),
+    path("transactions/<str:kind>/<int:pk>/", views.txn_detail, name="txn_detail"),
+    path("transactions/<str:kind>/<int:pk>/edit/", views.txn_edit, name="txn_edit"),
+    path("transactions/<str:kind>/<int:pk>/delete/", views.txn_delete, name="txn_delete"),
+]

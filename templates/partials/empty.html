@@ -1,0 +1,6 @@
+<div class="empty">
+  <svg viewBox="-6 -6 112 112" aria-hidden="true"><path d="M0 0 L68 19 Q100 28 100 58 L100 100 L0 100 Z" fill="none" stroke="#C9C5BC" stroke-width="2"/><path d="M8 30 L30 30 L30 80 L8 96 Z" fill="#FF5A1F"/><path d="M0 100 Q46 62 100 58" fill="none" stroke="#55585A" stroke-width="2"/></svg>
+  <h3>{{ title }}</h3>
+  {% if text %}<p>{{ text }}</p>{% endif %}
+  {% if action_url %}<a class="btn dk" href="{{ action_url }}">{{ action_label }}</a>{% endif %}
+</div>

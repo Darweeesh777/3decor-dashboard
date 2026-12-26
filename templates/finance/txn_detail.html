@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}: {{ t.label }}{% endblock %}
+{% block header_class %}solid{% endblock %}
+{% block body %}
+<main class="page"><div class="wrap" style="max-width:900px">
+  <div class="crumb"><a href="{% url 'transactions' %}">الحركات المالية</a><span>/</span><a href="{{ t.project.get_absolute_url }}?tab=transactions">{{ t.project.name }}</a></div>
+  <div class="page-head">
+    <div><span class="kind {{ t.kind }}">{{ title }} · {{ t.category_label }}</span><h1>{{ t.label }}</h1></div>
+    <div class="f {% if t.kind == 'in' %}good{% endif %}" style="font-size:48px">{% if t.kind == 'in' %}{{ t.amount|signed }}{% else %}{{ t.amount|outflow }}{% endif %}</div>
+  </div>
+  <div class="cols">
+    <section class="panel d">
+      <div class="kv">
+        <div><div class="k">المشروع</div><div class="v"><a href="{{ t.project.get_absolute_url }}">{{ t.project.name }}</a></div></div>
+        <div><div class="k">العميل</div><div class="v">{{ t.project.client.display_name }}</div></div>
+        <div><div class="k">التاريخ</div><div class="v">{{ t.date|ardate:"long" }}</div></div>
+        <div><div class="k">طريقة الدفع</div><div class="v">{{ t.get_method_display }}</div></div>
+        <div><div class="k">{% if t.kind == 'in' %}نوع الدفعة{% else %}التصنيف{% endif %}</div><div class="v">{{ t.category_label }}</div></div>
+        {% if t.kind == 'out' %}<div><div class="k">المرحلة</div><div class="v">{{ t.stage.name|default:"—" }}</div></div>{% endif %}
+        <div class="wide"><div class="k">البيان</div><div class="v">{{ t.description|default:"—" }}</div></div>
+        {% if t.notes %}<div class="wide"><div class="k">ملاحظات</div><div class="v" style="font-weight:400;white-space:pre-line">{{ t.notes }}</div></div>{% endif %}
+        <div><div class="k">سجّلها</div><div class="v">{{ t.created_by.display_name|default:"—" }}</div></div>
+        <div><div class="k">وقت التسجيل</div><div class="v">{{ t.created_at|ardate }} <bdi dir="ltr">{{ t.created_at|time:"H:i" }}</bdi></div></div>
+      </div>
+      <div class="form-actions" style="margin-top:20px">
+        <a class="btn dk" href="{% url 'txn_edit' kind t.pk %}">تعديل</a>
+        <form method="post" action="{% url 'txn_delete' kind t.pk %}" data-confirm="حذف هذه الحركة؟ ستتغير أرصدة المشروع والشركة.">{% csrf_token %}<input type="hidden" name="next" value="{{ t.project.get_absolute_url }}?tab=transactions"><button class="btn danger" type="submit">حذف</button></form>
+      </div>
+    </section>
+    <aside class="panel">
+      <h2>الإيصال</h2>
+      {% if t.receipt %}
+        {% if t.receipt_is_pdf %}<a class="btn sec" href="{{ t.receipt.url }}" target="_blank" rel="noopener">فتح ملف PDF</a>
+        {% else %}<button type="button" data-lb="{{ t.receipt.url }}" style="padding:0;width:100%"><img src="{{ t.receipt.url }}" alt="صورة الإيصال" style="border-radius:12px;width:100%"></button>{% endif %}
+      {% else %}<p class="mut">لم يُرفق إيصال. يمكنك إرفاقه من «تعديل».</p>{% endif %}
+    </aside>
+  </div>
+</div></main>
+{% endblock %}

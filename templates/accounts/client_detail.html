@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ client.display_name }}{% endblock %}
+{% block header_class %}solid{% endblock %}
+{% block body %}
+<main class="page"><div class="wrap">
+  <div class="crumb"><a href="{% url 'clients' %}">العملاء</a></div>
+  <div class="page-head">
+    <div style="display:flex;gap:16px;align-items:center"><span class="av" style="width:56px;height:56px;font-size:20px;border-radius:12px 22px 12px 12px">{{ client.initials }}</span>
+      <div><h1>{{ client.display_name }}</h1><p>{{ client.username|bdi }}{% if client.phone %} · {{ client.phone|bdi }}{% endif %}{% if not client.is_active %} · <span class="late">الحساب موقوف</span>{% endif %}</p></div></div>
+    <div class="acts">
+      <a class="btn sec" href="{% url 'client_edit' client.pk %}">تعديل البيانات</a>
+      <form method="post" action="{% url 'client_reset_password' client.pk %}" data-confirm="إنشاء كلمة مرور جديدة؟ القديمة ستتوقف عن العمل.">{% csrf_token %}<button class="btn dk" type="submit">إنشاء كلمة مرور جديدة</button></form>
+    </div>
+  </div>
+  {% include "partials/credentials.html" %}
+  <div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+    <div class="stat"><span>إجمالي التعاقدات</span><b class="f">{{ totals.contract|money }}</b></div>
+    <div class="stat"><span>إجمالي المدفوع</span><b class="f">{{ totals.collected|money }}</b></div>
+    <div class="stat hi"><span>المتبقي</span><b class="f">{{ totals.remaining|money }}</b></div>
+  </div>
+  <div class="cols">
+    <div class="stack">
+      <section class="panel d">
+        <div class="top"><h2 style="margin:0">مشروعات العميل</h2><a class="btn sec sm" href="{% url 'project_new' %}">مشروع جديد</a></div>
+        {% if rows %}
+        <ul class="due">{% for r in rows %}
+          <li><a href="{{ r.project.get_absolute_url }}"><b>{{ r.project.name }}</b></a><span class="f">{{ r.summary.contract|money }}</span>
+            <small>{{ r.project.get_status_display }} · نسبة التنفيذ {{ r.project.progress|pct }} · مدفوع {{ r.summary.paid_pct|pct }}</small><small>المتبقي {{ r.summary.remaining|money }}</small></li>
+        {% endfor %}</ul>
+        {% else %}<p class="mut">لا يوجد مشروع مرتبط بهذا الحساب بعد.</p>{% endif %}
+      </section>
+      <section class="panel">
+        <h2>سجل الدفعات</h2>
+        {% if payments %}
+        <div class="sc"><table class="tstack"><thead><tr><th>التاريخ</th><th>المشروع</th><th>النوع</th><th>الطريقة</th><th class="end">المبلغ</th></tr></thead><tbody>
+          {% for p in payments %}<tr class="row-link" data-href="{% url 'txn_detail' 'payment' p.pk %}"><td>{{ p.date|ardate }}</td><td data-hide>{{ p.project.name }}</td><td class="full">{{ p.label }}</td><td data-hide>{{ p.get_method_display }}</td><td class="end amt in">{{ p.amount|money }}</td></tr>{% endfor %}
+        </tbody></table></div>
+        {% else %}<p class="mut">لم تُسجل دفعات لهذا العميل بعد.</p>{% endif %}
+      </section>
+    </div>
+    <aside class="panel">
+      <h2>بيانات الحساب</h2>
+      <div class="kv" style="grid-template-columns:1fr">
+        <div><div class="k">اسم المستخدم</div><div class="v">{{ client.username|bdi }}</div></div>
+        <div><div class="k">البريد الإلكتروني</div><div class="v">{{ client.email|default:"—" }}</div></div>
+        <div><div class="k">أُنشئ</div><div class="v">{{ client.created_at|ardate }}</div></div>
+        <div><div class="k">آخر دخول</div><div class="v">{% if client.last_login %}{{ client.last_login|ardate }}{% else %}لم يدخل بعد{% endif %}</div></div>
+        {% if client.notes %}<div><div class="k">ملاحظات</div><div class="v" style="font-weight:400;white-space:pre-line">{{ client.notes }}</div></div>{% endif %}
+      </div>
+    </aside>
+  </div>
+</div></main>
+{% endblock %}

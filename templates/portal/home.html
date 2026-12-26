@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}مشروعي{% endblock %}
+{% block body %}
+<main id="client">
+{% if before and after %}
+<section class="hero" data-before>
+  <div class="im" style="background-image:url('{{ before }}')" role="img" aria-label="الشقة قبل البدء"></div>
+  <div class="im d" style="background-image:url('{{ after }}')" role="img" aria-label="الشقة عند التسليم"></div>
+  <svg class="cut" aria-hidden="true"><line class="hl" y1="0" y2="100%" stroke="#FF5A1F" stroke-width="3"/></svg>
+  <div class="hc"><div class="wrap">
+    <div><h1>{% if project.progress >= 100 %}بيتك اكتمل{% else %}بيتك اكتمل {{ project.progress|pct }}{% endif %}</h1>
+      <p>أهلًا {{ user.first_name_ar }}، {% if project.current_stage and project.progress < 100 %}الآن {{ project.current_stage }}{% else %}{{ project.get_status_display }}{% endif %}{% if project.expected_end_date %}، والتسليم {{ project.expected_end_date|ardate }}{% endif %}</p></div>
+    <div><input type="range" min="0" max="100" value="62" data-wipe="hero" aria-label="قبل وبعد"><div class="ends"><span>قبل</span><span>اسحب للمقارنة</span><span>بعد</span></div></div>
+  </div></div>
+</section>
+{% else %}
+<section class="stage"><div class="wrap" style="padding-bottom:40px"><div class="sg">
+  <div class="co"><p class="lab">أهلًا {{ user.first_name_ar }}</p>
+    <h1 style="font-size:clamp(40px,5vw,72px);line-height:1.2;font-weight:700">بيتك اكتمل {{ project.progress|pct }}</h1>
+    <p class="lab" style="font-size:19px">{% if project.current_stage %}الآن {{ project.current_stage }}{% endif %}{% if project.expected_end_date %}، والتسليم {{ project.expected_end_date|ardate }}{% endif %}</p></div>
+  {% include "partials/house.html" with h=house id="client-house" %}
+</div></div></section>
+{% endif %}
+
+<section class="cs"><div class="wrap">
+  {% if projects|length > 1 %}<div class="pick-project" style="margin:-24px 0 28px">{% for p in projects %}<a class="btn {% if p.pk == project.pk %}dk{% else %}sec{% endif %} sm" href="?p={{ p.pk }}">{{ p.name }}</a>{% endfor %}</div>{% endif %}
+  <div class="mon">
+    <div>
+      <h2>حسابك معنا</h2>
+      <p class="mut">{{ project.name }} · {{ project.area|area }} · {{ project|status_badge }}</p>
+      {% if schedule %}<div class="seg" role="img" aria-label="دفعت {{ s.paid_pct|stringformat:".0f" }}% من قيمة التعاقد">{% for r in schedule %}<i class="{% if r.state == 'paid' %}p{% elif r.state == 'late' %}l{% elif r.state == 'next' %}x{% endif %}" style="flex:{{ r.inst.amount|num|cut:',' }}" title="{{ r.inst.label }}"></i>{% endfor %}</div>
+      {% else %}<div class="seg" role="img" aria-label="دفعت {{ s.paid_pct|stringformat:".0f" }}% من قيمة التعاقد"><i class="p" style="flex:{{ s.paid_pct|stringformat:".0f" }}"></i><i style="flex:{{ 100|minus:s.paid_pct|stringformat:".0f" }}"></i></div>{% endif %}
+      <div class="trio" style="justify-content:space-between;color:var(--mut)">
+        <div>قيمة العقد<span class="f" style="font-size:30px;color:var(--ink)">{{ s.contract|money }}</span></div>
+        <div>دفعت<span class="f" style="font-size:30px;color:var(--ink)">{{ s.collected|money }}</span></div>
+        <div>المتبقي<span class="f" style="font-size:30px;color:var(--ink)">{{ s.remaining|money }}</span></div>
+      </div>
+    </div>
+    {% if next %}
+      <div class="nxt"><span>الدفعة القادمة، {% if next.state == 'late' %}مستحقة منذ {{ next.inst.due_date|ardate:"short" }}{% else %}{{ next.inst.due_date|ardate:"short" }}{% endif %}</span><span class="f">{{ next.outstanding|money }}</span><a class="btn dk" href="{% url 'portal_payments' %}{% if projects|length > 1 %}?p={{ project.pk }}{% endif %}">تفاصيل الدفعات</a></div>
+    {% elif s.remaining <= 0 %}
+      <div class="nxt"><b style="font-size:24px">سددت كل الدفعات</b><span>شكرًا لثقتك في 3DECOR.</span></div>
+    {% else %}
+      <div class="nxt"><span>المتبقي من قيمة التعاقد</span><span class="f">{{ s.remaining|money }}</span><a class="btn dk" href="{% url 'portal_payments' %}">تفاصيل الدفعات</a></div>
+    {% endif %}
+  </div>
+</div></section>
+
+{% if tour %}
+<section class="dark"><div class="wrap">
+  <h2>تجوّل في شقتك</h2><p class="lab">اختر غرفة لترى كيف ستكون عند التسليم</p>
+  <div class="rm" style="margin-top:24px">
+    <div class="house" style="margin:0" role="img" aria-label="مجسم الشقة">
+      <div class="m done" style="--img:url('{{ house.done }}')"></div>
+      {% for im in tour %}<button type="button" class="hot" style="left:{{ im.hotspot_x|stringformat:".2f" }}%;top:{{ im.hotspot_y|stringformat:".2f" }}%" data-room="{{ im.image.url }}" data-caption="{{ im.caption }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">{{ im.caption|default:"غرفة" }}</button>{% endfor %}
+    </div>
+    <div class="rp" id="rp" style="background-image:url('{{ first_tour.image.url }}')"><span class="cap">{{ first_tour.caption }}</span></div>
+  </div>
+</div></section>
+{% elif images %}
+<section class="dark"><div class="wrap">
+  <h2>صور شقتك</h2><p class="lab">التصميم المعتمد وصور من الموقع</p>
+  <div class="gal">{% for im in images %}<button type="button" style="background-image:url('{{ im.image.url }}')" data-lb="{{ im.image.url }}" aria-label="كبّر الصورة {{ im.caption }}">{% if im.caption %}<span>{{ im.caption }}</span>{% endif %}</button>{% endfor %}</div>
+</div></section>
+{% endif %}
+
+<section class="cs last" id="pays"><div class="wrap g2">
+  <div>
+    <h2 style="margin-bottom:10px">سجل الدفعات</h2>
+    {% if schedule %}
+    <div class="sc"><table><thead><tr><th scope="col">الدفعة</th><th scope="col">التاريخ</th><th scope="col">الحالة</th><th scope="col" class="end">المبلغ</th></tr></thead><tbody>
+      {% for r in schedule %}<tr><td><b style="font-weight:600">{{ r.inst.ordinal }}</b></td><td>{{ r.inst.due_date|ardate:"short" }}</td>
+        <td>{% if r.state == 'paid' %}مدفوعة{% elif r.state == 'next' %}<b>القادمة</b>{% elif r.state == 'late' %}<b class="late">مستحقة</b>{% else %}لاحقًا{% endif %}</td>
+        <td class="end" style="font-weight:600">{{ r.inst.amount|money }}</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% else %}<p class="mut">سيظهر جدول دفعاتك هنا. <a href="{% url 'portal_payments' %}">عرض الدفعات المسجلة</a></p>{% endif %}
+  </div>
+  <div>
+    <h2>ما تم وما بقي</h2>
+    <ul class="due" style="margin-top:8px">
+      {% for st in stages %}<li><b>{{ st.name }}</b><span>{% if st.done >= 1 %}اكتملت{% elif st.done > 0 %}<b class="late">جارية، {% widthratio st.done 1 100 %}%</b>{% else %}لم تبدأ{% endif %}</span></li>{% endfor %}
+    </ul>
+    <div class="kv" style="margin-top:28px">
+      <div class="wide"><div class="k">العنوان</div><div class="v">{{ project.address }}</div></div>
+      <div><div class="k">المساحة</div><div class="v">{{ project.area|area }}</div></div>
+      <div><div class="k">بدء التنفيذ</div><div class="v">{{ project.start_date|ardate }}</div></div>
+    </div>
+  </div>
+</div></section>
+</main>
+{% endblock %}

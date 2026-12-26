@@ -1,0 +1,21 @@
+{% comment %}Transactions table (design: "آخر الحركات"). rows = payments and expenses; all = show project column.{% endcomment %}
+{% if rows %}
+<div class="sc"><table class="tstack">
+  <thead><tr><th scope="col">التاريخ</th>{% if all %}<th scope="col">المشروع</th>{% endif %}<th scope="col">البيان</th>{% if detailed %}<th scope="col">التصنيف</th><th scope="col">إيصال</th>{% endif %}<th scope="col" class="end">المبلغ</th></tr></thead>
+  <tbody>
+  {% for t in rows %}
+    {% if t.kind == "in" %}{% url 'txn_detail' 'payment' t.pk as href %}{% else %}{% url 'txn_detail' 'expense' t.pk as href %}{% endif %}
+    <tr class="row-link" data-href="{{ href }}">
+      <td style="color:var(--mut);white-space:nowrap">{{ t.date|ardate:"short" }}{% if detailed %}<br><small>{{ t.date.year }}</small>{% endif %}</td>
+      {% if all %}<td><b style="font-weight:600">{{ t.project.name }}</b></td>{% endif %}
+      <td class="full"><a class="t" href="{{ href }}" style="font-weight:400">{{ t.label }}</a>{% if not detailed %} <span class="kind {{ t.kind }}" style="margin-inline-start:6px">{{ t.category_label }}</span>{% endif %}</td>
+      {% if detailed %}<td data-hide><span class="kind {{ t.kind }}">{% if t.kind == "in" %}دفعة · {% else %}مصروف · {% endif %}{{ t.category_label }}</span></td>
+      <td data-hide>{% if t.receipt %}<a href="{{ t.receipt.url }}" target="_blank" rel="noopener">عرض</a>{% else %}<span class="mut">—</span>{% endif %}</td>{% endif %}
+      <td class="end amt {% if t.kind == 'in' %}in{% endif %}">{% if t.kind == "in" %}{{ t.amount|signed }}{% else %}{{ t.amount|outflow }}{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+  {% include "partials/empty.html" with title="لا توجد حركات مالية بعد" text="سجّل أول دفعة أو مصروف، وستظهر هنا فورًا." %}
+{% endif %}

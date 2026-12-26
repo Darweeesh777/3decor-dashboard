@@ -1,0 +1,80 @@
+from django import forms
+from django.utils import timezone
+
+from projects.fields import DateInput, MoneyField
+from projects.models import Project, Stage
+
+from .models import CompanySettings, Expense, Payment
+
+RECEIPT_ACCEPT = "image/jpeg,image/png,image/webp,application/pdf"
+
+
+class TransactionForm(forms.ModelForm):
+    amount = MoneyField(label="المبلغ بالجنيه", widget=forms.TextInput(attrs={"inputmode": "decimal", "dir": "ltr", "class": "money am", "autocomplete": "off", "placeholder": "0"}))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["project"].queryset = Project.objects.select_related("client").order_by("name")
+        self.fields["project"].empty_label = "اختر المشروع"
+        if not self.instance.pk:
+            self.fields["date"].initial = timezone.localdate()
+
+    class Meta:
+        fields = ["amount", "project", "date", "method", "description", "notes", "receipt"]
+        widgets = {
+            "date": DateInput(),
+            "description": forms.TextInput(attrs={"placeholder": "مثال: الدفعة الثالثة"}),
+            "notes": forms.Textarea(attrs={"rows": 2, "placeholder": "اختياري"}),
+            "receipt": forms.ClearableFileInput(attrs={"accept": RECEIPT_ACCEPT}),
+        }
+
+
+class PaymentForm(TransactionForm):
+    class Meta(TransactionForm.Meta):
+        model = Payment
+        fields = ["amount", "project", "payment_type", "date", "method", "description", "notes", "receipt"]
+
+
+class ExpenseForm(TransactionForm):
+    class Meta(TransactionForm.Meta):
+        model = Expense
+        fields = ["amount", "project", "category", "stage", "date", "method", "description", "notes", "receipt"]
+        widgets = {**TransactionForm.Meta.widgets, "description": forms.TextInput(attrs={"placeholder": "مثال: خامات دهان"})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["stage"].queryset = Stage.objects.select_related("project")
+        self.fields["stage"].empty_label = "بدون مرحلة"
+        self.fields["stage"].label_from_instance = lambda s: f"{s.project.name} — {s.name}"
+
+    def clean(self):
+        data = super().clean()
+        stage, project = data.get("stage"), data.get("project")
+        if stage and project and stage.project_id != project.pk:
+            self.add_error("stage", "المرحلة لا تتبع هذا المشروع.")
+        return data
+
+
+class SettingsForm(forms.ModelForm):
+    opening_balance = MoneyField(label="الرصيد الافتتاحي للشركة", min_value=None, required=False)
+
+    class Meta:
+        model = CompanySettings
+        fields = ["opening_balance"]
+
+    def clean_opening_balance(self):
+        return self.cleaned_data.get("opening_balance") or 0
+
+
+CATEGORY_CHOICES = [("", "كل التصنيفات")] + \
+    [(f"in:{v}", f"دفعة: {l}") for v, l in Payment.Type.choices] + \
+    [(f"out:{v}", f"مصروف: {l}") for v, l in Expense.Category.choices]
+
+
+class TransactionFilterForm(forms.Form):
+    project = forms.ModelChoiceField(label="المشروع", queryset=Project.objects.order_by("name"), required=False, empty_label="كل المشروعات")
+    kind = forms.ChoiceField(label="النوع", choices=[("", "الكل"), ("in", "الدفعات"), ("out", "المصروفات")], required=False)
+    category = forms.ChoiceField(label="التصنيف", choices=CATEGORY_CHOICES, required=False)
+    date_from = forms.DateField(label="من", required=False, widget=DateInput())
+    date_to = forms.DateField(label="إلى", required=False, widget=DateInput())
+    q = forms.CharField(label="بحث", required=False, widget=forms.TextInput(attrs={"placeholder": "البيان أو الملاحظات"}))

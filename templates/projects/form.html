@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}{% if is_new %}إضافة مشروع{% else %}تعديل {{ project.name }}{% endif %}{% endblock %}
+{% block header_class %}solid{% endblock %}
+{% block body %}
+<main class="page"><div class="wrap">
+  <div class="crumb"><a href="{% url 'project_list' %}">المشروعات</a>{% if project %}<span>/</span><a href="{{ project.get_absolute_url }}">{{ project.name }}</a>{% endif %}</div>
+  <div class="page-head"><div>
+    <h1>{% if is_new %}مشروع جديد{% else %}تعديل المشروع{% endif %}</h1>
+    <p>{% if is_new %}بيانات الشقة والتعاقد، وحساب العميل يُنشأ معها في نفس الخطوة.{% else %}{{ project.name }} · {{ project.code }}{% endif %}</p>
+  </div></div>
+
+  <form method="post" enctype="multipart/form-data" novalidate class="cols">
+    {% csrf_token %}
+    <div class="stack">
+      {% if form.errors or stages.non_form_errors %}<div class="errors" role="alert">راجع الحقول المميزة باللون الأحمر.{% for e in form.non_field_errors %} {{ e }}{% endfor %}</div>{% endif %}
+      <section class="panel d"><fieldset>
+        <legend>بيانات المشروع</legend>
+        <div class="fg">
+          {% include "partials/field.html" with field=form.name cls="span" %}
+          {% if form.client %}{% include "partials/field.html" with field=form.client cls="span" %}{% endif %}
+          {% include "partials/field.html" with field=form.address cls="span" %}
+          {% include "partials/field.html" with field=form.area %}
+          {% include "partials/field.html" with field=form.contract_value %}
+          {% include "partials/field.html" with field=form.start_date %}
+          {% include "partials/field.html" with field=form.expected_end_date %}
+          {% include "partials/field.html" with field=form.status %}
+          {% if form.progress %}{% include "partials/field.html" with field=form.progress %}{% endif %}
+          {% include "partials/field.html" with field=form.notes cls="span" %}
+        </div>
+      </fieldset></section>
+
+      {% if is_new %}
+      <section class="panel d"><fieldset>
+        <legend>حساب العميل</legend>
+        <p class="section-note">ننشئ للعميل حسابًا يرى منه شقته ودفعاته فقط، وتظهر لك بيانات الدخول بعد الحفظ.</p>
+        {% include "partials/field.html" with field=form.client_mode %}
+        <div class="fg" data-client-mode="new">
+          {% include "partials/field.html" with field=form.client_full_name %}
+          <div class="field{% if form.client_username.errors %} err{% endif %}">
+            <label for="id_client_username">{{ form.client_username.label }}</label>
+            <input type="text" name="client_username" id="id_client_username" value="{{ form.client_username.value|default:'' }}" dir="ltr" autocapitalize="none" spellcheck="false" placeholder="ahmeddarwesh" data-suggest-url="{% url 'suggest_username' %}">
+            <span class="help">نقترحه من اسم العميل، ويمكنك تعديله.</span>
+            {% for e in form.client_username.errors %}<span class="error">{{ e }}</span>{% endfor %}
+          </div>
+          {% include "partials/field.html" with field=form.client_phone %}
+          <div class="field"><span class="lbl">كلمة المرور</span><p style="min-height:52px;display:flex;align-items:center;color:var(--ink)">تُنشأ تلقائيًا بشكل عشوائي وتظهر لك مرة واحدة.</p></div>
+        </div>
+        <div data-client-mode="existing" hidden>{% include "partials/field.html" with field=form.existing_client %}</div>
+      </fieldset></section>
+      {% endif %}
+
+      {% if stages %}
+      <section class="panel d" id="stages"><fieldset>
+        <legend>المراحل والميزانية</legend>
+        <p class="section-note">ميزانية كل مرحلة تظهر أمام المصروف الفعلي في صفحة المشروع، ولا يراها العميل.</p>
+        {{ stages.management_form }}
+        {% for e in stages.non_form_errors %}<div class="errors">{{ e }}</div>{% endfor %}
+        <div class="sc"><table>
+          <thead><tr><th>المرحلة</th><th>الميزانية (ج.م)</th><th class="end">حذف</th></tr></thead>
+          <tbody>{% for sf in stages %}
+            <tr>{{ sf.id }}{{ sf.order }}
+              <td class="field{% if sf.name.errors %} err{% endif %}">{{ sf.name }}{% for e in sf.name.errors %}<span class="error">{{ e }}</span>{% endfor %}</td>
+              <td class="field{% if sf.budget.errors %} err{% endif %}">{{ sf.budget }}{% for e in sf.budget.errors %}<span class="error">{{ e }}</span>{% endfor %}</td>
+              <td class="end">{% if sf.instance.pk %}<label class="check" style="justify-content:flex-end">{{ sf.DELETE }}<span class="sr">حذف {{ sf.instance.name }}</span></label>{% endif %}</td>
+            </tr>{% endfor %}
+          </tbody></table></div>
+      </fieldset></section>
+      {% endif %}
+    </div>
+
+    <aside class="stack">
+      <section class="panel d"><fieldset>
+        <legend>الصور</legend>
+        <div class="preview" id="cover-preview" {% if form.instance.cover_image %}style="background-image:url('{{ form.instance.cover_image.url }}')"{% endif %}>{% if not form.instance.cover_image %}معاينة صورة الغلاف{% endif %}</div>
+        {% include "partials/field.html" with field=form.cover_image preview="cover-preview" %}
+        {% include "partials/field.html" with field=form.before_image %}
+        <details>
+          <summary class="mut" style="cursor:pointer;min-height:44px;display:flex;align-items:center">مجسم الشقة (اختياري)</summary>
+          <p class="section-note" style="margin:6px 0 12px">صورتان للمجسم نفسه قبل التشطيب وبعده. بدونهما يُستخدم المجسم النموذجي.</p>
+          <div class="stack" style="gap:14px">{% include "partials/field.html" with field=form.model_raw %}{% include "partials/field.html" with field=form.model_done %}</div>
+        </details>
+      </fieldset></section>
+      {% if is_new %}<section class="panel d">{% include "partials/field.html" with field=form.create_schedule %}<p class="section-note" style="margin-top:4px">يمكنك تعديل الدفعات وتواريخها بعد الحفظ.</p></section>{% endif %}
+      <div class="form-actions">
+        <button class="btn pri" type="submit" style="flex:1" data-busy="جارٍ الحفظ">{% if is_new %}حفظ المشروع وإنشاء الحساب{% else %}حفظ التعديلات{% endif %}</button>
+        <a class="btn ghost" href="{% if project %}{{ project.get_absolute_url }}{% else %}{% url 'project_list' %}{% endif %}">إلغاء</a>
+      </div>
+    </aside>
+  </form>
+</div></main>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}الحركات المالية{% endblock %}
+{% block header_class %}solid{% endblock %}
+{% block body %}
+<main class="page"><div class="wrap">
+  <div class="page-head">
+    <div><h1>الحركات المالية</h1><p>كل الدفعات الواردة والمصروفات على المشروعات.</p></div>
+    <div class="acts"><a class="btn sec" href="{% url 'txn_new' 'payment' %}" data-add="in">سجّل دفعة</a><a class="btn pri" href="{% url 'txn_new' 'expense' %}" data-add="out">سجّل مصروفًا</a></div>
+  </div>
+
+  <div class="stats">
+    <div class="stat hi"><span>رصيد الشركة</span><b class="f {% if summary.balance < 0 %}neg{% endif %}">{{ summary.balance|money }}</b><span>{% if summary.opening %}يشمل رصيدًا افتتاحيًا {{ summary.opening|money }}{% else %}<a href="{% url 'finance_settings' %}" style="color:var(--dm)">إضافة رصيد افتتاحي</a>{% endif %}</span></div>
+    <div class="stat"><span>تحصيلات الشركة</span><b class="f">{{ summary.collected|money }}</b></div>
+    <div class="stat"><span>مصروفات الشركة</span><b class="f">{{ summary.spent|money }}</b></div>
+    <div class="stat"><span>عدد المشروعات</span><b class="f">{{ summary.projects }}</b></div>
+  </div>
+
+  <form method="get" class="panel" style="padding:20px;margin-bottom:24px">
+    <div class="fg fg3" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+      {% for f in filter %}<label>{{ f.label }}{{ f }}</label>{% endfor %}
+    </div>
+    <div class="form-actions"><button class="btn dk sm" type="submit">تطبيق</button>{% if filtered %}<a class="btn ghost sm" href="{% url 'transactions' %}">مسح الفلاتر</a>{% endif %}</div>
+  </form>
+
+  <div class="top">
+    <h2>{% if filtered %}النتائج{% else %}السجل الكامل{% endif %} <small class="mut" style="font-size:16px;font-weight:400">{{ count }} حركة</small></h2>
+    <div class="leg"><span style="--c:var(--ink)">وارد {{ total_in|money }}</span><span style="--c:var(--spent)">منصرف {{ total_out|money }}</span><span style="--c:var(--or)">الصافي {{ net|signed }}</span></div>
+  </div>
+  {% include "finance/_table.html" with rows=page.object_list all=True detailed=True %}
+  {% if page.has_other_pages %}
+  <nav class="pager" aria-label="الصفحات">
+    {% if page.has_previous %}<a class="btn sec sm" href="{% qs page=page.previous_page_number %}">السابق</a>{% endif %}
+    <span class="mut">صفحة {{ page.number|bdi }} من {{ page.paginator.num_pages|bdi }}</span>
+    {% if page.has_next %}<a class="btn sec sm" href="{% qs page=page.next_page_number %}">التالي</a>{% endif %}
+  </nav>
+  {% endif %}
+</div></main>
+{% endblock %}

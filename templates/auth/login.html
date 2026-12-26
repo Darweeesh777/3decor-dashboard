@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}تسجيل الدخول{% endblock %}
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block body %}
+<main class="login">
+  <section class="art" aria-hidden="true">
+    {% static 'img/demo/model-raw.webp' as raw %}{% static 'img/demo/model-done.webp' as done %}
+    <div class="house" data-g="62" role="img">
+      <div class="m raw" style="--img:url('{{ raw }}')"></div>
+      <div class="m done" style="--img:url('{{ done }}')"></div>
+      <svg class="cut" viewBox="0 0 400 300"><defs><linearGradient id="lgl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF5A1F" stop-opacity="0"/><stop offset=".25" stop-color="#FF5A1F"/><stop offset=".8" stop-color="#FF5A1F"/><stop offset="1" stop-color="#FF5A1F" stop-opacity="0"/></linearGradient></defs><polygon points="0,0 0,0 0,300 0,300" fill="url(#lgl)"/></svg>
+    </div>
+    <p>من الموقع إلى التسليم: مشروعاتك ودفعاتها ومصروفاتها في مكان واحد.</p>
+  </section>
+  <section class="side">
+    <span class="logo" role="img" aria-label="3DECOR"></span>
+    <form class="card-l{% if form.errors %} shake{% endif %}" method="post" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <div><h1>أهلًا بك</h1><p class="mut">سجّل الدخول بحسابك في 3DECOR.</p></div>
+      {% if form.non_field_errors %}<div class="errors" role="alert">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
+      <div class="field{% if form.username.errors %} err{% endif %}">
+        <label for="{{ form.username.auto_id }}">{{ form.username.label }}</label>{{ form.username }}
+        {% for e in form.username.errors %}<span class="error">{{ e }}</span>{% endfor %}
+      </div>
+      <div class="field{% if form.password.errors %} err{% endif %}">
+        <label for="{{ form.password.auto_id }}">{{ form.password.label }}</label>
+        <div class="pw">{{ form.password }}<button type="button" data-pw aria-label="إظهار كلمة المرور">إظهار</button></div>
+        {% for e in form.password.errors %}<span class="error">{{ e }}</span>{% endfor %}
+      </div>
+      <label class="check">{{ form.remember }} {{ form.remember.label }}</label>
+      <button class="btn pri" type="submit" data-busy="جارٍ الدخول">تسجيل الدخول</button>
+      <p class="mut" style="font-size:14px">نسيت كلمة المرور؟ اطلب من مهندس المشروع إنشاء كلمة جديدة.</p>
+    </form>
+  </section>
+</main>
+{% endblock %}

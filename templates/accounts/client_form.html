@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{% if is_new %}عميل جديد{% else %}تعديل {{ client.display_name }}{% endif %}{% endblock %}
+{% block header_class %}solid{% endblock %}
+{% block body %}
+<main class="page"><div class="wrap" style="max-width:760px">
+  <div class="crumb"><a href="{% url 'clients' %}">العملاء</a>{% if client %}<span>/</span><a href="{% url 'client_detail' client.pk %}">{{ client.display_name }}</a>{% endif %}</div>
+  <div class="page-head"><div><h1>{% if is_new %}عميل جديد{% else %}تعديل بيانات العميل{% endif %}</h1>
+    <p>{% if is_new %}تُنشأ كلمة مرور عشوائية وتظهر لك بعد الحفظ. لربط العميل بشقة، أنشئ مشروعًا واختر «عميل لديه حساب».{% else %}تغيير اسم المستخدم يعني أن العميل سيدخل بالاسم الجديد.{% endif %}</p></div></div>
+  <form method="post" class="panel d form" novalidate>{% csrf_token %}
+    {% if form.errors %}<div class="errors" role="alert">راجع الحقول المميزة باللون الأحمر.</div>{% endif %}
+    <div class="fg">
+      {% include "partials/field.html" with field=form.full_name %}
+      <div class="field{% if form.username.errors %} err{% endif %}">
+        <label for="id_username">{{ form.username.label }}</label>
+        <input type="text" name="username" id="id_username" value="{{ form.username.value|default:'' }}" dir="ltr" autocapitalize="none" spellcheck="false" required>
+        {% for e in form.username.errors %}<span class="error">{{ e }}</span>{% endfor %}
+      </div>
+      {% include "partials/field.html" with field=form.phone %}
+      {% include "partials/field.html" with field=form.email %}
+      {% include "partials/field.html" with field=form.notes cls="span" %}
+      {% if form.is_active %}{% include "partials/field.html" with field=form.is_active cls="span" %}{% endif %}
+    </div>
+    <div class="form-actions"><button class="btn pri" type="submit" data-busy="جارٍ الحفظ">{% if is_new %}إنشاء الحساب{% else %}حفظ{% endif %}</button><a class="btn ghost" href="{% if client %}{% url 'client_detail' client.pk %}{% else %}{% url 'clients' %}{% endif %}">إلغاء</a></div>
+  </form>
+</div></main>
+{% endblock %}

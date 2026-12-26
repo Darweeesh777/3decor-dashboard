@@ -19,3 +19,12 @@ coverage/
 # Logs and OS files
 *.log
 .DS_Store
+
+# Python / Django
+.venv/
+__pycache__/
+*.py[cod]
+db.sqlite3
+db.sqlite3-journal
+/media/
+/staticfiles/

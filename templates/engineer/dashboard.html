@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}الرئيسية{% endblock %}
+{% block body %}
+<main id="home">
+<section class="stage"><div class="wrap">
+  <div class="sg">
+    <div>
+      <div class="co">
+        <h1 style="font-size:19px;font-weight:400" class="lab">رصيد الشركة في {{ summary.projects }} مشروع{% if summary.projects != 1 %}ات{% endif %}</h1>
+        <div class="f big {% if summary.balance < 0 %}neg{% endif %}" style="margin:6px 0 10px">{{ summary.balance|money }}</div>
+        <p class="lab">حصّلت {{ summary.collected|money }} وصرفت {{ summary.spent|money }} جنيه{% if summary.opening %}، والرصيد الافتتاحي {{ summary.opening|money }}{% endif %}</p>
+        <div class="chips" aria-label="حالة المشروعات">
+          {% for key, st in statuses.items %}<a href="{% url 'project_list' %}?status={{ key }}">{{ st.label }} <b>{{ st.count }}</b></a>{% endfor %}
+        </div>
+      </div>
+      <div class="pick" id="pick" aria-live="polite">
+        {% if first %}
+          <div><h2>{{ first.name }}</h2><span class="lab">اكتمل {{ first.progress|pct }}{% if first.current_stage %}، والآن {{ first.current_stage }}{% endif %} · {{ first.get_status_display }}</span></div>
+          <div class="trio">
+            <div class="lab">محصّل<span class="f" style="color:#fff">{{ first.collected|money }}</span></div>
+            <div class="lab">مصروف<span class="f" style="color:#fff">{{ first.spent|money }}</span></div>
+            {% with net=first.collected|minus:first.spent %}<div class="lab">الرصيد<span class="f {% if net < 0 %}neg{% endif %}" {% if net >= 0 %}style="color:#fff"{% endif %}>{{ net|signed }}</span></div>{% endwith %}
+          </div>
+          <div class="acts"><a class="btn pri" href="{{ first.get_absolute_url }}">افتح المشروع</a><button class="btn sec" type="button" data-add="out" data-p="{{ first.pk }}">سجّل مصروفًا</button><button class="btn sec" type="button" data-add="in" data-p="{{ first.pk }}">سجّل دفعة</button></div>
+        {% else %}
+          <div><h2>ابدأ بأول مشروع</h2><span class="lab">أضف مشروعًا، وسيُنشأ حساب العميل معه.</span></div>
+          <div class="acts"><a class="btn pri" href="{% url 'project_new' %}">إضافة مشروع</a></div>
+        {% endif %}
+      </div>
+    </div>
+    {% if first_house %}{% include "partials/house.html" with h=first_house id="home-house" %}{% else %}{% load static %}<div class="house" data-g="35"><div class="m raw" style="--img:url('{% static 'img/demo/model-raw.webp' %}')"></div><div class="m done" style="--img:url('{% static 'img/demo/model-done.webp' %}')"></div><svg class="cut" viewBox="0 0 400 300"><polygon points="0,0 0,0 0,300 0,300" fill="#FF5A1F"/></svg></div>{% endif %}
+  </div>
+
+  <div class="strip{% if strip|length > 6 %} scroll{% endif %}" role="group" aria-label="المشروعات">
+    {% for p in strip %}
+      <button class="pc" type="button" data-sel="{{ p.id }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
+        <i style="background-image:url('{{ p.thumb }}')"></i>
+        <span><b>{{ p.name }}</b><small><span>{{ p.progress|pct }}</span><span class="{% if p.net < 0 %}neg{% endif %}">{{ p.net|signed }}</span></small></span>
+      </button>
+    {% endfor %}
+    <a class="pc add" href="{% url 'project_new' %}"><span style="font-size:28px;line-height:1">+</span><span>إضافة مشروع</span></a>
+  </div>
+  {{ strip|json_script:"strip-data" }}
+</div></section>
+
+<section class="sheet">
+  <div class="wrap g2">
+    <div>
+      <div class="top"><h2>التحصيل والصرف</h2><div class="leg"><span style="--c:var(--ink)">محصّل</span><span style="--c:var(--spent)">مصروف</span></div></div>
+      <div class="chart">
+        {% for m in months %}
+          <button class="mo{% if forloop.last %} on{% endif %}" type="button" data-label="{{ m.label }}" data-in="{{ m.in|stringformat:".2f" }}" data-out="{{ m.out|stringformat:".2f" }}" aria-label="{{ m.label }}: محصّل {{ m.in|num }}، مصروف {{ m.out|num }}">
+            <i style="height:{{ m.in_pct|stringformat:".1f" }}%;background:var(--ink)"></i><i style="height:{{ m.out_pct|stringformat:".1f" }}%;background:var(--spent)"></i>
+          </button>
+        {% endfor %}
+      </div>
+      <div class="mx">{% for m in months %}<span>{{ m.label }}</span>{% endfor %}</div>
+      {% with m=months|last %}<p class="read" id="read"><b>{{ m.label }}</b>: محصّل {{ m.in|money }}، مصروف {{ m.out|money }}، الفرق {{ m.diff|signed }}</p>{% endwith %}
+    </div>
+    <div>
+      <div class="top"><h2>دفعات منتظرة</h2></div>
+      {% if due %}
+      <ul class="due">
+        {% for d in due %}
+          <li><a href="{{ d.project.get_absolute_url }}"><b>{{ d.project.name }}</b></a><span class="f">{{ d.outstanding|money }}</span>
+            <small class="{% if d.state == 'late' %}late{% endif %}">{{ d.inst.label }}، {% if d.state == 'late' %}متأخرة {{ d.late_days }} يوم{% else %}{{ d.inst.due_date|ardate:"short" }}{% endif %}</small>
+            <button class="btn sec sm" type="button" data-add="in" data-p="{{ d.project.pk }}">سجّل التحصيل</button></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+        {% include "partials/empty.html" with title="لا توجد دفعات منتظرة" text="ستظهر هنا الدفعة القادمة لكل مشروع حسب جدول الدفعات." %}
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="wrap" style="margin-top:56px">
+    <div class="top"><h2>آخر الحركات</h2><div class="acts"><a class="btn sec sm" href="{% url 'transactions' %}">كل الحركات</a><button class="btn dk" type="button" data-add="out">سجّل مصروفًا</button></div></div>
+    {% include "finance/_table.html" with rows=recent all=True %}
+  </div>
+</section>
+</main>
+{% endblock %}

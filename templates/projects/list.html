@@ -1,0 +1,62 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}المشروعات{% endblock %}
+{% block header_class %}solid{% endblock %}
+{% block body %}
+<main class="page"><div class="wrap">
+  <div class="page-head">
+    <div><h1>المشروعات</h1><p>{{ total }} مشروع، والمعروض {{ projects|length }}</p></div>
+    <a class="btn pri" href="{% url 'project_new' %}">+ إضافة مشروع</a>
+  </div>
+  <form class="toolbar" method="get" role="search">
+    <label class="search field"><span class="sr">بحث</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input type="search" name="q" value="{{ q }}" placeholder="ابحث باسم المشروع أو العميل أو العنوان">
+      {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+      {% if request.GET.view %}<input type="hidden" name="view" value="{{ request.GET.view }}">{% endif %}
+    </label>
+    <button class="btn dk sm" type="submit">بحث</button>
+    <div class="filters" aria-label="الحالة">
+      <a href="{% qs status='' page='' %}" {% if not status %}aria-current="true"{% endif %}>الكل <small>{{ total }}</small></a>
+      {% for key, st in counts.items %}<a href="{% qs status=key page='' %}" {% if status == key %}aria-current="true"{% endif %}>{{ st.label }} <small>{{ st.count }}</small></a>{% endfor %}
+    </div>
+    <div class="view-toggle">
+      <a href="{% qs view='' %}" {% if request.GET.view != 'table' %}aria-current="true"{% endif %} aria-label="بطاقات" title="بطاقات"><svg width="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></a>
+      <a href="{% qs view='table' %}" {% if request.GET.view == 'table' %}aria-current="true"{% endif %} aria-label="جدول" title="جدول"><svg width="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h16"/></svg></a>
+    </div>
+  </form>
+
+  {% if not projects %}
+    <div class="panel">{% if q or status %}{% url 'project_list' as reset %}{% include "partials/empty.html" with title="لا توجد مشروعات مطابقة" text="جرّب كلمة بحث أخرى أو حالة مختلفة." action_url=reset action_label="مسح البحث" %}{% else %}{% url 'project_new' as new %}{% include "partials/empty.html" with title="لا توجد مشروعات بعد" text="أضف أول مشروع، وسيُنشأ حساب العميل معه." action_url=new action_label="إضافة مشروع" %}{% endif %}</div>
+  {% elif request.GET.view == 'table' %}
+    <div class="panel sc"><table class="tstack">
+      <thead><tr><th>المشروع</th><th>العميل</th><th>الحالة</th><th>نسبة التنفيذ</th><th class="end">محصّل</th><th class="end">قيمة التعاقد</th></tr></thead>
+      <tbody>{% for p in projects %}
+        <tr class="row-link" data-href="{{ p.get_absolute_url }}">
+          <td class="full"><a class="t" href="{{ p.get_absolute_url }}">{{ p.name }}</a><br><small class="mut">{{ p.address }}</small></td>
+          <td>{{ p.client.display_name }}</td>
+          <td>{{ p|status_badge }}</td>
+          <td data-hide><div style="display:flex;gap:10px;align-items:center;min-width:140px"><div class="mini" style="flex:1"><i style="width:{{ p.progress }}%"></i></div>{{ p.progress|pct }}</div></td>
+          <td class="end" data-hide>{{ p.collected|money }}</td>
+          <td class="end amt">{{ p.contract_value|money }}</td>
+        </tr>{% endfor %}
+      </tbody></table></div>
+  {% else %}
+    <div class="cards">
+      {% for p in projects %}
+        <a class="card" href="{{ p.get_absolute_url }}">
+          <div class="media" style="background-image:url('{% if p.cover_image %}{{ p.cover_image.url }}{% else %}{% static 'img/demo/model-done.webp' %}{% endif %}'){% if not p.cover_image %};background-size:contain{% endif %}">{{ p|status_badge }}</div>
+          <div class="body">
+            <h3>{{ p.name }}</h3>
+            <div class="meta"><span>{{ p.client.display_name }}</span><span>·</span><span>{{ p.area|area }}</span><span>·</span><span>{{ p.address }}</span></div>
+            <div><div style="display:flex;justify-content:space-between;font-size:14px;color:var(--mut);margin-bottom:6px"><span>نسبة التنفيذ</span><span>{{ p.progress|pct }}</span></div><div class="mini"><i style="width:{{ p.progress }}%"></i></div></div>
+            <div class="foot">
+              <div><small>قيمة التعاقد</small><span class="f">{{ p.contract_value|money }}</span></div>
+              <span class="btn sec sm">عرض المشروع</span>
+            </div>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div></main>
+{% endblock %}
