@@ -17,7 +17,7 @@
 <section class="stage"><div class="wrap" style="padding-bottom:40px"><div class="sg">
   <div class="co"><p class="lab">أهلًا {{ user.first_name_ar }}</p>
     <h1 style="font-size:clamp(40px,5vw,72px);line-height:1.2;font-weight:700">بيتك اكتمل {{ project.progress|pct }}</h1>
-    <p class="lab" style="font-size:19px">{% if project.current_stage %}الآن {{ project.current_stage }}{% endif %}{% if project.expected_end_date %}، والتسليم {{ project.expected_end_date|ardate }}{% endif %}</p></div>
+    <p class="lab" style="font-size:19px">{% if project.current_stage and project.progress < 100 %}الآن {{ project.current_stage }}{% else %}{{ project.get_status_display }}{% endif %}{% if project.expected_end_date %}، والتسليم {{ project.expected_end_date|ardate }}{% endif %}</p></div>
   {% include "partials/house.html" with h=house id="client-house" %}
 </div></div></section>
 {% endif %}
@@ -87,7 +87,7 @@
   <div>
     <h2>ما تم وما بقي</h2>
     <ul class="due" style="margin-top:8px">
-      {% for st in stages %}<li><b>{{ st.name }}</b><span>{% if st.done >= 1 %}اكتملت{% elif st.done > 0 %}<b class="late">جارية، {% widthratio st.done 1 100 %}%</b>{% else %}لم تبدأ{% endif %}</span></li>{% endfor %}
+      {% for st in stages %}<li><b>{{ st.name }}</b><span>{% if st.status == 'done' %}اكتملت{% elif st.status == 'doing' %}<b class="late">جارية</b>{% else %}لم تبدأ{% endif %}</span></li>{% endfor %}
     </ul>
     <div class="kv" style="margin-top:28px">
       <div class="wide"><div class="k">العنوان</div><div class="v">{{ project.address }}</div></div>

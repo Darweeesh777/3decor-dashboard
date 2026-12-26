@@ -26,7 +26,6 @@ def home(request):
         in_room.setdefault(im.room_id, []).append(im)
     # Only rooms with something to show; a room whose photos are all hidden is not mentioned at all.
     tour = [{"room": r, "images": in_room[r.pk]} for r in project.rooms.all() if r.pk in in_room]
-    stage_rows = project.stage_progress()
     return render(request, "portal/home.html", {
         "project": project, "projects": projects,
         "s": services.client_summary(project),
@@ -37,7 +36,7 @@ def home(request):
         "house": house_context(project, 0),
         "before": image_url(project, "before_image"),
         "after": image_url(project, "cover_image"),
-        "stages": [{"name": st.name, "done": d} for st, d in stage_rows],
+        "stages": [{"name": st.name, "status": st.status} for st in project.stages.all()],
     })
 
 

@@ -54,9 +54,8 @@ class ProjectCreationTests(DecorTestCase):
         self.client.post("/projects/new/", self.form(contract_value="", client_mode="existing", existing_client=self.client_b.pk))
         p = Project.objects.get(name="شقة القاهرة الجديدة")
         self.assertEqual((p.contract_value, p.installments.count(), [s.budget for s in p.stages.all()]), (None, 0, [0] * 8))
-        p.progress = 50
-        p.save()
-        self.assertEqual([d for _, d in p.stage_progress()], [1, 1, 1, 1, 0, 0, 0, 0])
+        p.stages.filter(order__lt=4).update(status="done")
+        self.assertEqual(p.suggested_progress(), 50)
         self.pay(p, 7000)
         self.spend(p, 2500, stage=p.stages.first())
         s = project_summary(p)
@@ -130,12 +129,6 @@ class ProjectManagementTests(DecorTestCase):
         n = self.project_a.installments.count()
         self.client.post(f"/projects/{self.project_a.pk}/installments/", {"amount": "10,000", "due_date": "2027-03-01"})
         self.assertEqual(self.project_a.installments.count(), n + 1)
-
-    def test_stage_progress_is_derived_from_overall_progress(self):
-        rows = self.project_a.stage_progress()
-        self.assertEqual(rows[0][1], 1.0)
-        self.assertEqual(rows[-1][1], 0.0)
-        self.assertTrue(any(0 < d < 1 for _, d in rows))
 
 
 def SimpleText():

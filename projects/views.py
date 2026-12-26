@@ -9,6 +9,7 @@ from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.templatetags.static import static
+from django.utils import timezone
 from django.utils._os import safe_join
 from django.views.decorators.http import require_POST
 
@@ -21,8 +22,8 @@ from finance.activity import log_stage_removal
 from finance.models import Expense, Payment
 
 from .forms import (ImageUploadForm, InstallmentForm, ProgressForm, ProjectCreateForm, ProjectEditForm,
-                    StageFormSet)
-from .models import Installment, Project, ProjectImage
+                    StageDatesForm, StageFormSet)
+from .models import Installment, Project, ProjectImage, Stage
 
 DEMO_IMAGES = {
     "model_raw": "img/demo/model-raw.webp",
@@ -113,6 +114,8 @@ def project_new(request):
             project.progress = 100 if project.status == Project.Status.COMPLETED else 0
             project.save()
             project.create_default_stages()
+            if project.status == Project.Status.COMPLETED:
+                project.stages.update(status=Stage.Status.DONE)
             if d.get("create_schedule"):
                 project.create_default_installments()
         if password:
@@ -140,7 +143,7 @@ def project_detail(request, pk):
         "s": summary,
         "house": house_context(project, 0),
         "fee": services.company_fee(project, summary),
-        "stages": stages, "unstaged": unstaged,
+        "stages": stages, "unstaged": unstaged, "suggested": project.suggested_progress(), "stage_states": Stage.Status.choices, "today": timezone.localdate(),
         "items": services.item_spending(project),
         "schedule": services.installment_schedule(project),
         "images": project.images.select_related("room"), "rooms": project.rooms.all(), "kinds": ProjectImage.Kind.choices,
@@ -191,6 +194,42 @@ def project_progress(request, pk):
     else:
         messages.error(request, "النسبة يجب أن تكون رقمًا من 0 إلى 100.")
     return redirect(project)
+
+
+# ---------------------------------------------------------------- stages
+def _stage_row(stage):
+    return redirect(f"{stage.project.get_absolute_url()}#stage-{stage.pk}")
+
+
+@engineer_required
+@require_POST
+def stage_status(request, pk):
+    stage = get_object_or_404(Stage.objects.select_related("project"), pk=pk)
+    status, project = request.POST.get("status"), stage.project
+    if status not in Stage.Status.values:
+        messages.error(request, "اختار حالة المرحلة.")
+        return _stage_row(stage)
+    with transaction.atomic():
+        stage.set_status(status, timezone.localdate())
+        stage.save()
+        if status != Stage.Status.TODO and project.status == Project.Status.NEW:
+            project.status = Project.Status.IN_PROGRESS
+        project.save(update_fields=["status", "updated_at"])
+    messages.success(request, f"{stage.name}: {stage.get_status_display()}.")
+    return _stage_row(stage)
+
+
+@engineer_required
+@require_POST
+def stage_dates(request, pk):
+    stage = get_object_or_404(Stage.objects.select_related("project"), pk=pk)
+    form = StageDatesForm(request.POST, instance=stage)
+    if form.is_valid():
+        form.save()
+        messages.success(request, f"تم حفظ تواريخ {stage.name}.")
+    else:
+        messages.error(request, " ".join(e for errs in form.errors.values() for e in errs))
+    return _stage_row(stage)
 
 
 # ---------------------------------------------------------------- installments

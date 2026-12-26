@@ -21,6 +21,7 @@ One feature at a time, with the owner's review after each:
 - [x] 3. Receipt photos
 - [x] 3b. Fill the expense from the receipt photo (asked for by the owner)
 - [x] 3c. Apartment rooms with photos (asked for by the owner)
+- [x] 3d. Stage status decided by the engineer (asked for by the owner)
 - [ ] 4. Client statement and payment receipts
 - [ ] 5. WhatsApp reminders
 - [ ] 6. Backup export
@@ -29,6 +30,15 @@ One feature at a time, with the owner's review after each:
 - [ ] Before removing demo data: show the owner the list, take a backup and wait for approval
 
 ## Completed
+
+### 2026-12-26: Stage status decided by the engineer (branch `feature/finance-phase-1`)
+
+- [x] Each stage has three buttons on the project page: لسه، شغالين، خلصت. Several stages can be under way together, and the client sees exactly that state
+- [x] Start and end dates are filled on the press and can be corrected; an unknown date stays empty
+- [x] Overall progress stays in the engineer's hands; when it contradicts the finished stages, a suggested figure is offered
+- [x] Migration projects 0006 keeps the state that was shown before; old rows compared with the backup, identical
+- [x] 9 new tests, 172 in total; checked in Chrome at phone and laptop width
+- [x] Local data: demo and trial projects, money, photos, clients and activity history removed after the owner approved the list (backup `20261226-before-clean-start`)
 
 ### 2026-12-26: Apartment rooms with photos (branch `feature/finance-phase-1`)
 

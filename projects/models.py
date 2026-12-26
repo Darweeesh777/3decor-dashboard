@@ -106,47 +106,59 @@ class Project(models.Model):
             due = start + timedelta(days=round(span * i / (len(shares) - 1))) if len(shares) > 1 else start
             Installment.objects.create(project=self, order=i, amount=amount, due_date=due)
 
-    def stage_progress(self):
-        """Each stage's completion, derived from overall progress and the stages' budget weights."""
-        stages = list(self.stages.all())
-        weights = [s.budget for s in stages]
-        if not any(weights):  # no budgets: every stage counts the same
-            weights = [Decimal(1)] * len(stages)
-        total = sum(weights) or Decimal(1)
-        done_before = Decimal(0)
-        result = []
-        for s, weight in zip(stages, weights):
-            start = done_before / total * 100
-            done_before += weight
-            end = done_before / total * 100
-            width = (end - start) or Decimal(1)
-            frac = max(Decimal(0), min(Decimal(1), (Decimal(self.progress) - start) / width))
-            result.append((s, float(frac)))
-        return result
-
     @property
     def current_stage(self):
-        rows = self.stage_progress()
-        for s, d in rows:
-            if 0 < d < 1:
-                return s.name
-        for s, d in rows:
-            if d == 0:
-                return s.name
-        return "التسليم" if rows else ""
+        """The stages the engineer marked as under way; empty when none is."""
+        names = [s.name for s in self.stages.all() if s.status == Stage.Status.DOING]
+        return "، ".join(names[:-1]) + (" و" if len(names) > 1 else "") + names[-1] if names else ""
+
+    def suggested_progress(self):
+        """The share of finished stages (by budget, or equal without budgets), if the recorded progress contradicts it.
+
+        Work under way may count for anything up to its whole share, so a progress inside that range gets no suggestion."""
+        stages = list(self.stages.all())
+        if not any(s.status != Stage.Status.TODO for s in stages):
+            return None
+        weights = [s.budget for s in stages]
+        if not all(weights):  # a stage without a budget would count for nothing
+            weights = [Decimal(1)] * len(stages)
+        share = lambda *states: round(sum(w for s, w in zip(stages, weights) if s.status in states) / sum(weights) * 100)
+        done, most = share(Stage.Status.DONE), share(Stage.Status.DONE, Stage.Status.DOING)
+        return None if done <= self.progress <= most else done
 
 
 class Stage(models.Model):
+    class Status(models.TextChoices):
+        TODO = "todo", "لسه"
+        DOING = "doing", "شغالين"
+        DONE = "done", "خلصت"
+
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="stages")
     name = models.CharField("المرحلة", max_length=80)
     budget = models.DecimalField("الميزانية", max_digits=14, decimal_places=2, default=0, validators=[MinValueValidator(0)])
     order = models.PositiveSmallIntegerField(default=0)
+    status = models.CharField("الحالة", max_length=5, choices=Status.choices, default=Status.TODO)
+    started_on = models.DateField("بدأت يوم", null=True, blank=True)
+    finished_on = models.DateField("خلصت يوم", null=True, blank=True)
 
     class Meta:
         ordering = ["order", "id"]
 
     def __str__(self):
         return self.name
+
+    def set_status(self, status, today):
+        """Move to a status and date the move. A date nobody recorded stays empty."""
+        if status == self.status:
+            return
+        if status == self.Status.TODO:
+            self.started_on = self.finished_on = None
+        elif status == self.Status.DOING:
+            self.started_on = self.started_on or (today if self.status == self.Status.TODO else None)
+            self.finished_on = None
+        else:
+            self.finished_on = today
+        self.status = status
 
 
 class Installment(models.Model):

@@ -146,10 +146,10 @@ def stage_spending(project):
     """Spending per stage next to its budget, plus anything recorded without a stage."""
     spent = {row["stage"]: row["t"] for row in project.expenses.values("stage").annotate(t=Sum("amount"))}
     rows = []
-    for stage, done in project.stage_progress():
+    for stage in project.stages.all():
         s = spent.get(stage.pk, ZERO)
         rows.append({
-            "stage": stage, "done": done, "spent": s, "budget": stage.budget,
+            "stage": stage, "spent": s, "budget": stage.budget,
             "over": s - stage.budget if stage.budget and s > stage.budget + 400 else ZERO,
             "pct": float(min(s / stage.budget * 100, 100)) if stage.budget else 0.0,
         })

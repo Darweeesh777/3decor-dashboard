@@ -1,4 +1,5 @@
 from django import forms
+from django.utils import timezone
 from django.forms import inlineformset_factory
 
 from accounts.forms import clean_new_username
@@ -123,6 +124,25 @@ class StageForm(forms.ModelForm):
 
     def clean_budget(self):
         return self.cleaned_data.get("budget") or 0
+
+
+class StageDatesForm(forms.ModelForm):
+    class Meta:
+        model = Stage
+        fields = ["started_on", "finished_on"]
+
+    def clean(self):
+        d = super().clean()
+        start, end, today = d.get("started_on"), d.get("finished_on"), timezone.localdate()
+        if self.instance.status == Stage.Status.TODO and (start or end):
+            raise forms.ValidationError("المرحلة لسه مابدأتش. اختار «شغالين» أو «خلصت» الأول.")
+        if self.instance.status == Stage.Status.DOING and end:
+            raise forms.ValidationError("المرحلة لسه شغالة. اختار «خلصت» الأول.")
+        if (start and start > today) or (end and end > today):
+            raise forms.ValidationError("التاريخ ماينفعش يكون بعد النهارده.")
+        if start and end and end < start:
+            raise forms.ValidationError("تاريخ النهاية لازم يكون بعد تاريخ البداية.")
+        return d
 
 
 StageFormSet = inlineformset_factory(Project, Stage, form=StageForm, extra=1, can_delete=True)

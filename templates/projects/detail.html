@@ -57,13 +57,22 @@
   <div class="g2">
     <div>
       <div class="top" style="margin-bottom:8px"><h2>المراحل والميزانية</h2><a class="btn sec sm" href="{% url 'project_edit' project.pk %}#stages">تعديل الميزانيات</a></div>
+      {% if suggested is not None %}<form method="post" action="{% url 'project_progress' project.pk %}" class="suggest">{% csrf_token %}<input type="hidden" name="progress" value="{{ suggested }}"><span>المراحل اللي خلصت تساوي حوالي <b>{{ suggested|pct }}</b>، ونسبة التنفيذ المكتوبة {{ project.progress|pct }}.</span><button class="btn sec sm" type="submit">خليها {{ suggested|pct }}</button></form>{% endif %}
       {% if stages %}
       <ul class="stg">
         {% for r in stages %}
-          <li class="{% if r.done > 0 and r.done < 1 %}now{% endif %}"><b>{{ r.stage.name }}</b>
+          <li id="stage-{{ r.stage.pk }}" class="{% if r.stage.status == 'doing' %}now{% endif %}"><b>{{ r.stage.name }}</b>
             {% if r.budget %}<span class="bar" role="img" aria-label="صُرف {{ r.spent|num }} من {{ r.budget|num }}"><i style="width:{{ r.pct|stringformat:".1f" }}%"></i></span>{% else %}<span class="nobar"></span>{% endif %}
             <div>{{ r.spent|money }} {% if r.budget %}<small>من {{ r.budget|money }}</small>{% endif %}
-              {% if r.over %}<br><small class="late">فوق الميزانية بـ {{ r.over|money }}</small>{% elif r.done > 0 and r.done < 1 %}<br><small>نُفّذ {% widthratio r.done 1 100 %}%</small>{% elif r.done == 0 %}<br><small>لم تبدأ</small>{% endif %}
+              {% if r.over %}<br><small class="late">فوق الميزانية بـ {{ r.over|money }}</small>{% endif %}
+            </div>
+            <div class="st-row">
+              <form method="post" action="{% url 'stage_status' r.stage.pk %}" class="st3" role="group" aria-label="حالة {{ r.stage.name }}">{% csrf_token %}{% for v, l in stage_states %}<button name="status" value="{{ v }}" aria-pressed="{% if r.stage.status == v %}true{% else %}false{% endif %}">{{ l }}</button>{% endfor %}</form>
+              {% if r.stage.status != 'todo' %}<details><summary>{% if r.stage.started_on %}من {{ r.stage.started_on|ardate }}{% endif %}{% if r.stage.finished_on %}{% if r.stage.started_on %} لحد{% else %}خلصت{% endif %} {{ r.stage.finished_on|ardate }}{% endif %}{% if not r.stage.started_on and not r.stage.finished_on %}حدد التواريخ{% endif %}</summary>
+                <form method="post" action="{% url 'stage_dates' r.stage.pk %}" class="form">{% csrf_token %}
+                  <label>بدأت يوم<input type="date" name="started_on" max="{{ today|date:'Y-m-d' }}" value="{{ r.stage.started_on|date:'Y-m-d' }}"></label>
+                  {% if r.stage.status == 'done' %}<label>خلصت يوم<input type="date" name="finished_on" max="{{ today|date:'Y-m-d' }}" value="{{ r.stage.finished_on|date:'Y-m-d' }}"></label>{% endif %}
+                  <button class="btn dk sm" type="submit">حفظ</button></form></details>{% endif %}
             </div></li>
         {% endfor %}
       </ul>

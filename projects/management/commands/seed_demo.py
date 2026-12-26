@@ -157,7 +157,14 @@ class Command(BaseCommand):
                     description=f"الدفعة {['الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة'][order]}", created_by=eng)
 
             # expenses per stage, spread over the time each stage was worked on
-            stages = p.stage_progress()
+            stages, before, total_b = [], 0.0, float(sum(s.budget for s in p.stages.all()))
+            for s in p.stages.all():
+                width = float(s.budget) / total_b * 100
+                d = max(0.0, min(1.0, (progress - before) / width))
+                before += width
+                s.status = s.Status.DONE if d == 1 or progress == 100 else s.Status.DOING if d else s.Status.TODO
+                s.save(update_fields=["status"])
+                stages.append((s, d))
             if i == 0:
                 per_stage = [Decimal(v) for v in STAGE_SPEND_P0]
                 per_stage[5] += Decimal(spent) - sum(per_stage)
