@@ -54,6 +54,7 @@ One feature at a time, with the owner's review after each:
 - [x] Editable draft cards; records are saved only on confirmation, all or nothing, and once per page even if confirmed several times at the same moment
 - [x] Saved through `finance/activity.py`, so every record is in the activity history, with the original text
 - [x] A client saved in English letters (Ahmed Hassan) is offered as a choice when the name is said in Arabic (أحمد حسن)
+- [x] A payment is recognized when only the project is named: "خدت دفعة من عميل شقة كذا", "العميل دفع"
 - [x] Engineer-editable category words at `/transactions/keywords/`
 - [x] Migration `finance.0003_quick_entry` only adds columns and tables; existing records were compared with the backup and are unchanged
 - [x] A notice waiting for one user is dropped at sign-in and sign-out, so it cannot appear to the next user of the same browser

@@ -17,8 +17,10 @@ SPENT = {"صرفت", "صرفنا", "دفعت", "دفعنا", "اشتريت", "ا
          "مصروف", "مصاريف", "اتصرف", "اتدفع"}
 RECEIVED = {"استلمت", "استلمنا", "قبضت", "قبضنا", "حصلت", "حصلنا", "وصلني", "وصلنا", "جالي", "جالنا", "دفعلي", "دفعلنا", "بعتلي", "حولي",
             "حوللي", "حولنا", "حوللنا", "تحصيل"}
-CLIENT_PAID = {"دفع", "سدد", "حول", "بعت"}  # a payment only when a client is named in front of it
+CLIENT_PAID = {"دفع", "سدد", "حول", "بعت", "سلمني", "سلمنا", "اداني", "ادانا", "عطاني", "اداتني", "سلمتني"}  # a payment only when a client is named in front of it
 TOOK = {"خدت", "اخدت", "خدنا"}  # a payment only when taken from a client
+CUSTOMER = {"عميل", "عميله", "زبون", "زبونه"}  # the client without a name: "عميل شقة المتميز"
+OWNER = {"صاحب", "صاحبه"}  # the client only in front of a project: "صاحب المحل" is a supplier
 NOT_DONE = {"هدفع", "هصرف", "هستلم", "هشتري", "هجيب", "هحاسب", "حدفع", "لازم", "محتاج", "محتاجين", "عايز", "عايزين", "المفروض", "لسه",
             "مدفعتش", "مصرفتش", "ماصرفتش", "مادفعتش", "مستلمتش", "ماستلمتش", "دفعتش", "صرفتش", "استلمتش", "رجعت", "رجعلي", "مرتجع", "استرديت", "خصم", "بكره"}
 NOT_AN_ENTRY = {"باقي", "الباقي", "متبقي", "المتبقي", "فاضل", "الفاضل", "مجموع", "المجموع", "اجمالي", "الاجمالي", "يعني", "كله", "كلهم", "اصل"}
@@ -32,7 +34,7 @@ UNITS = {"شيكاره", "شكاره", "شكاير", "متر", "امتار", "ك
 NUMBERED = {"دور", "رقم", "بلوك", "قطعه", "مجاوره", "عماره", "شقه", "فيلا", "حي", "شارع", "تليفون", "موبايل"}
 STOP = {"في", "علي", "من", "عن", "ع", "ب", "مع", "عشان", "علشان", "عند", "الي", "لحد", "كان", "كانت", "ده", "دي", "و", "كمان", "برضه", "تمن", "حساب",
         "بتاريخ", "يوم", "مبلغ", "دفعه", "فلوس", "اللي"}
-FILLER = (STOP - {"حساب"}) | {"ل", "ال", "انا", "احنا", "بمبلغ", "قيمه", "بقيمه", "جزء", "تاني", "خلاص"}
+FILLER = (STOP - {"حساب"}) | {"ل", "ال", "انا", "احنا", "بمبلغ", "قيمه", "بقيمه", "جزء", "تاني", "خلاص", "بتاع", "بتاعه", "بتاعت"}
 # Words between a trade word and what it works on: "خامات تأسيس الكهرباء" is still one thing.
 LINKS = {"تاسيس", "تشطيب", "تركيب", "لزق", "اعمال", "شغل", "حساب", "مواد", "لوازم", "مستلزمات", "طلبات", "بضاعه"}
 STARTS_WITH_WAW = {"وزره", "وزر", "ورق", "ونش", "وصلات", "وصله", "ورشه", "ورش", "وسط", "وزن", "وش", "واجهه", "وقت", "وليد", "وايل", "وحيد", "واحد", "ورنيش"}
@@ -363,8 +365,16 @@ class RuleParser(EntryParser):
     def _settle_kind(self, e):
         roles = [t.role for t in e.tokens]
         clients = [i for i, t in enumerate(e.tokens) if t.role == "client"]
-        if any(r in ("took", "client_paid") for r in roles) and not e.kind and clients:
+        customers = [i for i, t in enumerate(e.tokens) if self._is_customer(e.tokens, i)]
+        things = self._has_thing(e.tokens)
+        if any(r in ("took", "client_paid") for r in roles) and not e.kind and (clients or customers and not things):
             e.kind = "payment"
+        if not e.kind and not things and self._says_payment(e.tokens, roles, clients + customers):
+            e.kind = "payment"
+        if e.kind == "payment":
+            for i in customers:
+                e.tokens[i].role = "client"
+            clients += customers
         # "مدام هالة دفعت": she paid, or I paid? Same spelling.
         if any(t.norm == "دفعت" and i and i - 1 in clients for i, t in enumerate(e.tokens)):
             e.kind, e.issues["kind"] = "", "مش واضح مين اللي دفع. اختار مصروف ولا دفعة."
@@ -375,6 +385,24 @@ class RuleParser(EntryParser):
         n_at = next((i for i, t in enumerate(e.tokens) if t.role == "amount"), len(e.tokens))
         if any(self._is_summary(e.tokens, i) for i in range(max(0, n_at - 3), n_at)):
             e.kind, e.issues["kind"] = "", "الرقم ده ممكن يكون إجمالي أو باقي، مش حركة جديدة. راجعه أو استبعده."
+
+    @staticmethod
+    def _is_customer(tokens, i):
+        word = without_al(tokens[i].norm.removeprefix("و"))
+        after = next((t for t in tokens[i + 1:] if without_al(t.norm) not in SKIP), None)
+        return not tokens[i].role and (word in CUSTOMER or word in OWNER and after is not None and after.role == "project")
+
+    @staticmethod
+    def _says_payment(tokens, roles, clients):
+        """"خدت 5000 من شقة المتميز", "خدت دفعة لشقة المتميز" and "دفعة من العميل", with no trade or material named."""
+        def comes_from(i):
+            return i > 0 and tokens[i - 1].norm.removeprefix("و") == "من"
+
+        called = any(t.norm.removeprefix("و") == "دفعه" or t.role.startswith("type:") for t in tokens)
+        projects = [i for i, r in enumerate(roles) if r == "project"]
+        if "took" in roles:
+            return bool(projects) and (called or any(map(comes_from, projects)))
+        return called and any(map(comes_from, clients)) and not {"spent", "client_paid", "not_done"} & set(roles)
 
     @staticmethod
     def _is_summary(tokens, i):

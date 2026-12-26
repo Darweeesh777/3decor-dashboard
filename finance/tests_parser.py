@@ -63,6 +63,21 @@ SENTENCES = [
      [dict(kind=P, amount=100000, project=ZAYED, method="cheque", payment_type="installment", date=date(2026, 12, 20))]),
     ("أستاذ كريم دفع 20 ألف تحويل امبارح", [dict(kind=P, amount=20000, project=TAGAMOA, method="bank", date=YESTERDAY)]),
     ("محمود فتحي حول 15 ألف", [dict(kind=P, amount=15000, project=WAHA)]),
+    # the client without a name, only the project
+    ("خدت دفعه من عميل شقه التجمع", [dict(kind=P, project=TAGAMOA)]),
+    ("خدت دفعة 5000 من عميل شقة التجمع", [dict(kind=P, amount=5000, project=TAGAMOA)]),
+    ("أخدت 5000 من العميل بتاع شقة التجمع", [dict(kind=P, amount=5000, project=TAGAMOA)]),
+    ("خدت 5000 من صاحب شقة التجمع كاش", [dict(kind=P, amount=5000, project=TAGAMOA, method="cash")]),
+    ("خدت 5000 من شقة التجمع", [dict(kind=P, amount=5000, project=TAGAMOA)]),
+    ("خدنا قسط 5000 لشقة التجمع", [dict(kind=P, amount=5000, project=TAGAMOA, payment_type="installment")]),
+    ("دفعة من عميل شقة التجمع 5000", [dict(kind=P, amount=5000, project=TAGAMOA)]),
+    ("العميل دفع 5000 شقة التجمع", [dict(kind=P, amount=5000, project=TAGAMOA)]),
+    ("عميل شقة التجمع سلمني 5000", [dict(kind=P, amount=5000, project=TAGAMOA)]),
+    # not the client's money, or not clear
+    ("خدت 500 من السباك لشقة التجمع", [dict(amount=500, project=TAGAMOA, category="labor", description="السباك")]),
+    ("خدت رمل ب 500 لشقة التجمع", [dict(amount=500, project=TAGAMOA, category="materials", description="رمل")]),
+    ("العميل دفع للسباك 500 شقة التجمع", [dict(amount=500, project=TAGAMOA, category="labor", description="العميل للسباك")]),
+    ("دفعت 5000 لعميل شقة التجمع", [dict(kind=E, amount=5000, project=TAGAMOA, description="لعميل")]),
     # missing or unknown project
     ("صرفت 1500 أسمنت", [dict(kind=E, amount=1500, category="materials", description="أسمنت")]),
     ("صرفت 500 نقل لشقة مدينتي", [dict(kind=E, amount=500, category="transport", description="نقل")]),
