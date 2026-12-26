@@ -99,7 +99,7 @@ One feature at a time, with the owner's review after each:
 | Date | Decision | Reason |
 |---|---|---|
 | 2026-12-26 | The company percentage is worked out from expenses, shown on the project page, never stored and never subtracted from the company cash balance | Totals always come from records; the owner has not yet confirmed the base |
-| 2026-12-26 | Quick entry fills in today and cash when the text does not mention a date or payment method. An unclear one ("last week", "visa") still stays empty | Owner's choice, replacing the earlier rule of leaving both empty; nothing is saved before review |
+| 2026-12-26 | Quick entry fills in today, cash and "installment" when the text does not mention a date, payment method or payment type. An unclear one ("last week", "visa") still stays empty | Owner's choice, replacing the earlier rule of leaving both empty; nothing is saved before review |
 | 2026-12-26 | The parser is chosen by `QUICK_ENTRY_PARSER` behind the interface in `finance/parsing/base.py` | Another provider can be added without changing the pages |
 | 2026-12-26 | Payments and expenses are written only through `finance/activity.py` | One path guarantees that every change is logged, including later features such as quick entry |
 | 2026-12-26 | An edited payment keeps its receipt number and is marked "معدّل" with the edit date; the engineer can still open the older version | Owner's decision |

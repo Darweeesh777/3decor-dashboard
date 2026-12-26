@@ -56,6 +56,17 @@ class DraftTests(QuickTestCase):
         d = parse_text("صرفت 500 نقل امبارح تحويل")[0]
         self.assertEqual((d.date, d.method), (today - timedelta(days=1), "bank"))
 
+    def test_payment_without_a_type_is_an_installment(self):
+        for text, kind, payment_type, noted in (
+            ("خدت دفعة 5000 من عميل شقة التجمع", "payment", "installment", False),
+            ("استلمت 5000 مقدم من شقة التجمع", "payment", "deposit", False),
+            ("استلمت 5000 مقدم وقسط من شقة التجمع", "payment", "", True),  # which one?
+            ("خدت 500 من السباك", "", "", True),
+            ("صرفت 500 نقل", "expense", "", False),
+        ):
+            d = parse_text(text)[0]
+            self.assertEqual((d.kind, d.payment_type, "payment_type" in d.issues), (kind, payment_type, noted), text)
+
     def test_unclear_date_or_method_stays_empty(self):
         for text in ("صرفت 500 نقل الأسبوع اللي فات", "صرفت 500 نقل الخميس", "صرفت 500 نقل في نوفمبر", "هدفع بكره 500 نقل", "الشهر الماضي:\nنقل 500", "صرفت 500 نقل 31/2",
                      "صرفت 500 نقل 15/12/2099"):

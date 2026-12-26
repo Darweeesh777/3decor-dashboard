@@ -50,7 +50,7 @@ VAGUE = {
 
 NEEDED = {
     "kind": "حدد: مصروف ولا دفعة من العميل؟", "amount": "اكتب المبلغ.", "project": "اختار المشروع.", "item": "اختار البند.", "category": "اختار النوع: خامات ولا مصنعية؟",
-    "payment_type": "اختار نوع الدفعة.", **NOT_MENTIONED,
+    **NOT_MENTIONED,
 }
 
 
@@ -547,6 +547,8 @@ class RuleParser(EntryParser):
                 types = {t.role[5:] for t in e.tokens if t.role.startswith("type:")}
                 if len(types) == 1:
                     d.payment_type = types.pop()
+                elif types:
+                    d.issues["payment_type"] = "مذكور أكتر من نوع دفعة. اختار."
             d.description = self._describe(e)
 
             for name in ("kind", "amount", "project", "date", "method"):

@@ -88,9 +88,9 @@ def parse_text(text):
         items={k.key: k.item_id for k in words if k.item_id},
     )
     drafts = get_parser().parse(text, context)
-    for d in drafts:  # the owner's choice: what was not mentioned is today and cash; what was unclear stays empty
-        for name, value in (("date", context.today), ("method", Method.CASH.value)):
-            if d.issues.get(name) == NOT_MENTIONED[name]:
+    for d in drafts:  # the owner's choice: what was not mentioned is today, cash and an installment; what was unclear stays empty
+        for name, value in (("date", context.today), ("method", Method.CASH.value), ("payment_type", Payment.Type.INSTALLMENT.value)):
+            if (name != "payment_type" or d.kind == "payment") and d.issues.get(name) == NOT_MENTIONED[name]:
                 setattr(d, name, value)
                 del d.issues[name]
     return drafts

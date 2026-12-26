@@ -12,8 +12,8 @@ class ProjectName:
 
 
 # The reasons a parser gives when the text says nothing at all about a field. An unclear mention needs another reason:
-# quick entry fills these two in by itself (today, cash), but never something the engineer said unclearly.
-NOT_MENTIONED = {"date": "التاريخ مش مذكور.", "method": "طريقة الدفع مش مذكورة."}
+# quick entry fills these in by itself (today, cash, installment), but never something the engineer said unclearly.
+NOT_MENTIONED = {"date": "التاريخ مش مذكور.", "method": "طريقة الدفع مش مذكورة.", "payment_type": "اختار نوع الدفعة."}
 
 
 @dataclass(frozen=True)
