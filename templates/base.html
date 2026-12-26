@@ -33,7 +33,7 @@
       </button>
       <div class="menu" hidden>
         <div class="who"><b>{{ user.display_name }}</b><small>{{ user.username }}</small></div>
-        {% if user.is_engineer %}<a href="{% url 'project_new' %}">إضافة مشروع</a><a href="{% url 'activity_log' %}">سجل النشاط</a><a href="{% url 'finance_settings' %}">الرصيد الافتتاحي</a>{% endif %}
+        {% if user.is_engineer %}<a href="{% url 'project_new' %}">إضافة مشروع</a><a href="{% url 'activity_log' %}">سجل النشاط</a><a href="{% url 'keywords' %}">كلمات التصنيف</a><a href="{% url 'finance_settings' %}">الرصيد الافتتاحي</a>{% endif %}
         <a href="{% url 'password_change' %}">تغيير كلمة المرور</a>
         <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">تسجيل الخروج</button></form>
       </div>

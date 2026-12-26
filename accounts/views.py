@@ -40,6 +40,7 @@ def login_view(request):
     form = LoginForm(request, data=request.POST or None)
     if request.method == "POST" and form.is_valid():
         user = form.get_user()
+        drop_pending_messages(request)
         login(request, user)
         if not form.cleaned_data.get("remember"):
             request.session.set_expiry(0)
@@ -50,8 +51,14 @@ def login_view(request):
     return render(request, "auth/login.html", {"form": form, "next": request.GET.get("next", "")})
 
 
+def drop_pending_messages(request):
+    """A notice meant for one person ("مصروف 777 ج.م") must not greet the next one on the same browser."""
+    list(messages.get_messages(request))
+
+
 @require_POST
 def logout_view(request):
+    drop_pending_messages(request)
     logout(request)
     messages.info(request, "تم تسجيل الخروج.")
     return redirect("login")

@@ -1,0 +1,8 @@
+{% comment %}Quick entry text box: dashboard, expense page and quick entry page.{% endcomment %}
+<form class="quick" method="post" action="{% url 'quick_entry' %}">
+  {% csrf_token %}
+  <label for="quick-text">اكتب أو قول المصروف</label>
+  <textarea id="quick-text" name="text" rows="3" maxlength="2000" required placeholder="مثال: صرفت 3500 جنيه أسمنت ورمل لشقة التجمع و1200 للسباك">{{ quick_form.text.value|default:"" }}</textarea>
+  {% for e in quick_form.text.errors %}<span class="error" role="alert">{{ e }}</span>{% endfor %}
+  <div class="qa"><small>للكلام: دوس على المايك في كيبورد الموبايل. هتراجع كل حاجة قبل التسجيل.</small><button class="btn pri" type="submit" data-busy="جارٍ القراءة">راجع</button></div>
+</form>

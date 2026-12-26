@@ -16,15 +16,33 @@ Newest milestone first.
 One feature at a time, with the owner's review after each:
 
 - [x] 1. Activity history
-- [ ] 2. Quick entry by typing or phone dictation
+- [x] 2. Quick entry by typing or phone dictation
 - [ ] 3. Receipt photos
 - [ ] 4. Client statement and payment receipts
 - [ ] 5. WhatsApp reminders
 - [ ] 6. Backup export
 - [ ] Before deployment: compare Google Cloud with a free host that needs no card and allows commercial use, and wait for the owner's choice
+- [ ] At deployment: the production activity history starts empty, without the trial entries (new database, no copy of the local one)
 - [ ] Before removing demo data: show the owner the list, take a backup and wait for approval
 
 ## Completed
+
+### 2026-12-26: Quick entry (branch `feature/finance-phase-1`)
+
+- [x] Text box "اكتب أو قول المصروف" on the dashboard, the expense page and `/transactions/quick/`; the phone keyboard does the dictation, no audio is recorded
+- [x] Local rules parser: several entries in one text, Arabic and Western digits, spoken Egyptian numbers, relative and written dates in Cairo time, categories, payments, methods
+- [x] Missing or unclear fields stay empty, highlighted, with a reason; an unknown project name selects nothing, and similar names are offered as buttons
+- [x] Editable draft cards; records are saved only on confirmation, all or nothing, and once per page even if confirmed several times at the same moment
+- [x] Saved through `finance/activity.py`, so every record is in the activity history, with the original text
+- [x] Engineer-editable category words at `/transactions/keywords/`
+- [x] Migration `finance.0003_quick_entry` only adds columns and tables; existing records were compared with the backup and are unchanged
+- [x] A notice waiting for one user is dropped at sign-in and sign-out, so it cannot appear to the next user of the same browser
+
+### 2026-12-26: Piasters on every screen (branch `feature/finance-phase-1`)
+
+- [x] One rule for all amounts in `projects/formatting.py` and `app.js`: 4,250.50 in full, 4,250 without .00
+- [x] Fixed: the installment edit box dropped piasters when saved
+- [x] Fixed: the entry dialog showed NaN for the balance and an empty list of stages
 
 ### 2026-12-26: Activity history (branch `feature/finance-phase-1`)
 
@@ -59,6 +77,8 @@ One feature at a time, with the owner's review after each:
 
 | Date | Decision | Reason |
 |---|---|---|
+| 2026-12-26 | Quick entry leaves a date or payment method empty when the text does not mention it, with one-tap buttons for "today" and "cash" | Owner's rule: never guess |
+| 2026-12-26 | The parser is chosen by `QUICK_ENTRY_PARSER` behind the interface in `finance/parsing/base.py` | Another provider can be added without changing the pages |
 | 2026-12-26 | Payments and expenses are written only through `finance/activity.py` | One path guarantees that every change is logged, including later features such as quick entry |
 | 2026-12-26 | An edited payment keeps its receipt number and is marked "معدّل" with the edit date; the engineer can still open the older version | Owner's decision |
 | 2026-12-26 | Receipt numbers are continuous; demo data takes none, so the first real payment in production is receipt 1 | Owner's decision |

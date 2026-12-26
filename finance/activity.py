@@ -7,8 +7,8 @@ from django.db import transaction
 from .models import ActivityLog, Expense, Payment
 
 FIELDS = {
-    "payment": ["amount", "project", "payment_type", "date", "method", "description", "notes", "receipt"],
-    "expense": ["amount", "project", "category", "stage", "date", "method", "description", "notes", "receipt"],
+    "payment": ["amount", "project", "payment_type", "date", "method", "description", "notes", "receipt", "source_text"],
+    "expense": ["amount", "project", "category", "stage", "date", "method", "description", "notes", "receipt", "source_text"],
 }
 MODELS = {"payment": Payment, "expense": Expense}
 

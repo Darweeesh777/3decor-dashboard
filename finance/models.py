@@ -38,6 +38,7 @@ class Transaction(models.Model):
     description = models.CharField("البيان", max_length=200, blank=True)
     notes = models.TextField("ملاحظات", blank=True)
     receipt = models.FileField("الإيصال", upload_to=receipt_upload, blank=True, validators=[validate_receipt])
+    source_text = models.TextField("النص الأصلي", blank=True, editable=False, help_text="ما كتبه المهندس في الإدخال السريع")
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -112,6 +113,28 @@ class Expense(Transaction):
     def clean(self):
         if self.stage_id and self.project_id and self.stage.project_id != self.project_id:
             raise ValidationError({"stage": "المرحلة لا تتبع هذا المشروع."})
+
+
+class CategoryKeyword(models.Model):
+    """A word that tells quick entry which category an expense belongs to: سباك → مصنعية. Edited by the engineer."""
+
+    word = models.CharField("الكلمة", max_length=40)
+    key = models.CharField(max_length=40, unique=True, editable=False)  # normalized spelling
+    category = models.CharField("التصنيف", max_length=16, choices=Expense.Category.choices)
+
+    class Meta:
+        ordering = ["category", "word"]
+
+    def __str__(self):
+        return self.word
+
+
+class QuickEntrySubmission(models.Model):
+    """One confirmed quick entry. The unique token makes a second press of "تأكيد" save nothing."""
+
+    token = models.UUIDField(unique=True)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
 
 
 class CompanySettings(models.Model):

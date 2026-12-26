@@ -1,0 +1,66 @@
+"""Arabic text helpers: spelling normalization, word variants, and splitting a sentence into tokens."""
+import re
+from dataclasses import dataclass
+
+_MARKS = re.compile("[\u0610-\u061a\u064b-\u065f\u0670\u0640\u200b-\u200f\u202a-\u202e\u2066-\u2069]")
+_LETTERS = str.maketrans("أإآٱىةؤئث٠١٢٣٤٥٦٧٨٩٫٬", "ااااي" + "هويت" + "0123456789.,")
+
+
+def normalize(text):
+    """أ/إ/آ→ا, ى→ي, ة→ه, ث→ت, Western digits, no vowel marks: spellings that differ only by these are equal."""
+    return _MARKS.sub("", text).translate(_LETTERS).lower()
+
+
+def without_al(word):
+    return word[2:] if word.startswith("ال") and len(word) > 4 else word
+
+
+def variants(word):
+    """A word with its attached و / ل / ب removed, the exact word first: وللسباك → للسباك، السباك."""
+    out = [word]
+    if word.startswith("و") and len(word) > 3:
+        out.append(word[1:])
+    for w in list(out):
+        if w.startswith("لل") and len(w) > 4:
+            out.append("ال" + w[2:])
+        elif w[:1] in ("ل", "ب") and len(w) > 3:
+            out.append(w[1:])
+    return out
+
+
+def keyword_key(text):
+    return " ".join(without_al(w) for w in normalize(text).split())
+
+
+def one_edit_apart(a, b):
+    if a == b or abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) > len(b):
+        a, b = b, a
+    i = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), len(a))
+    return a[i:] == b[i + 1:] or a[i + 1:] == b[i + 1:]
+
+
+@dataclass
+class Token:
+    text: str
+    norm: str
+    type: str  # word | num | date | sep (comma) | stop (end of sentence) | pct
+    role: str = ""  # what the parser recognized it as; tokens left without a role form the description
+
+
+_TOKEN = re.compile(
+    r"(?P<date>(?<![\d.,])\d{1,2}[/\-]\d{1,2}(?:[/\-]\d{4}|[/\-]\d{2})?(?![\d/\-]))"
+    r"|(?P<num>\d+(?:[.,،]\d+)*)"
+    r"|(?P<pct>[%٪])|(?P<stop>[\n.؛;!؟?]+)|(?P<sep>[،,:()\-–—+]+)"
+    r"|(?P<word>[^\W\d_]+|[$€])"
+)
+_CURRENCY = re.compile(r"(?<!\w)ج\s*\.\s*م\.?(?!\w)")
+_TITLE = re.compile(r"(?<!\w)([أادم])\s*[./]\s*(?=[^\W\d_]{2})")
+_TITLES = {"أ": "أستاذ ", "ا": "أستاذ ", "د": "دكتور ", "م": "مهندس "}
+
+
+def tokenize(text):
+    text = _MARKS.sub("", text).translate(str.maketrans("٠١٢٣٤٥٦٧٨٩٫٬", "0123456789.,"))
+    text = _TITLE.sub(lambda m: _TITLES[m[1]], _CURRENCY.sub("جنيه", text))
+    return [Token(m[0], normalize(m[0]), m.lastgroup) for m in _TOKEN.finditer(text)]

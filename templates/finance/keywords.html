@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}كلمات التصنيف{% endblock %}
+{% block header_class %}solid{% endblock %}
+{% block body %}
+<main class="page"><div class="wrap" style="max-width:760px">
+  <div class="crumb"><a href="{% url 'quick_entry' %}">إدخال سريع</a></div>
+  <div class="page-head"><div><h1>كلمات التصنيف</h1><p>لو الكلمة موجودة في كلامك، الإدخال السريع يختار تصنيفها.</p></div></div>
+  <form method="post" class="panel" style="margin-bottom:24px" novalidate>{% csrf_token %}
+    <div class="fg">{% include "partials/field.html" with field=form.word %}{% include "partials/field.html" with field=form.category %}</div>
+    <p class="mut" style="margin-top:10px">لتغيير تصنيف كلمة موجودة، اكتبها تاني بالتصنيف الجديد.</p>
+    <div class="form-actions"><button class="btn dk" type="submit">إضافة</button></div>
+  </form>
+  {% for label, words in groups %}
+  <section class="panel" style="margin-bottom:14px"><h2>{{ label }}</h2>
+    <div class="words">{% for w in words %}<form method="post" action="{% url 'keyword_delete' w.pk %}" data-confirm="حذف «{{ w.word }}»؟">{% csrf_token %}<span>{{ w.word }}</span><button type="submit" aria-label="حذف {{ w.word }}">✕</button></form>{% empty %}<span class="mut">مفيش كلمات.</span>{% endfor %}</div>
+  </section>
+  {% endfor %}
+</div></main>
+{% endblock %}

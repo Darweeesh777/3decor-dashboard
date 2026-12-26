@@ -344,3 +344,22 @@ footer{background:var(--ink);color:var(--dm);padding:22px 0;font-size:15px}
   table.tstack td[data-hide]{display:none}table.tstack td.full{grid-column:1/-1}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* quick entry */
+.quick{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--rd);padding:20px 24px;display:grid;gap:10px;position:relative}
+.stage .quick{margin:8px 0 28px;max-width:760px}
+.quick label{font-weight:700;font-size:20px}
+.quick textarea{width:100%;font:inherit;border:1.5px solid var(--gr);border-radius:var(--r);padding:12px 14px;background:#fff;color:var(--ink);font-size:18px;line-height:1.6;min-height:96px;resize:vertical}
+.quick .qa{display:flex;justify-content:space-between;align-items:center;gap:12px}.quick .qa small{color:var(--mut)}
+.quick .error{color:var(--late);font-weight:600}
+.said{margin:0 0 20px;padding:12px 18px;border-inline-start:4px solid var(--or);background:var(--soft);border-radius:8px;white-space:pre-line;overflow-wrap:anywhere}
+.fill{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px;color:var(--mut)}.fill .btn{color:var(--ink)}
+.draft{margin:0 0 16px;position:relative}.draft legend{float:inline-start;font-weight:700;font-size:18px;padding:0;margin-bottom:14px}
+.draft .skip{position:absolute;top:14px;inset-inline-end:20px;font-size:15px}.draft .fg{clear:both;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+.draft.off .fg{opacity:.35;pointer-events:none}
+.draft .miss input,.draft .miss select{border-color:var(--or);box-shadow:0 0 0 1px var(--or);background-color:#FFF3EE}
+.draft .note{color:var(--late);font-size:15px}
+.opts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.opts small{color:var(--mut);font-weight:400}
+.again{margin-top:20px}.again summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--mut);text-decoration:underline;text-underline-offset:4px}
+.words{display:flex;gap:8px;flex-wrap:wrap}.words form{display:inline-flex;align-items:center;background:var(--soft);border-radius:10px;padding-inline-start:12px}
+.words button{min-width:44px;min-height:44px;color:var(--mut)}.words button:hover{color:var(--late)}

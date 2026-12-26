@@ -6,6 +6,7 @@ from projects.fields import DateInput, MoneyField
 from projects.models import Project, Stage
 
 from .models import CompanySettings, Expense, Payment
+from .parsing.text import keyword_key
 
 RECEIPT_ACCEPT = "image/jpeg,image/png,image/webp,application/pdf"
 
@@ -86,3 +87,15 @@ class ActivityFilterForm(forms.Form):
     user = forms.ModelChoiceField(label="المستخدم", queryset=User.objects.filter(role=User.Role.ENGINEER), required=False, empty_label="كل المستخدمين")
     date_from = forms.DateField(label="من", required=False, widget=DateInput())
     date_to = forms.DateField(label="إلى", required=False, widget=DateInput())
+
+
+class KeywordForm(forms.Form):
+    word = forms.CharField(label="الكلمة", max_length=40, widget=forms.TextInput(attrs={"placeholder": "مثال: سباك", "autocomplete": "off"}))
+    category = forms.ChoiceField(label="التصنيف", choices=[("", "اختار")] + Expense.Category.choices)
+
+    def clean_word(self):
+        word = " ".join(self.cleaned_data["word"].split())
+        self.key = keyword_key(word)
+        if len(self.key) < 2 or not all(part.isalpha() for part in self.key.split()):
+            raise forms.ValidationError("اكتب كلمة من حروف بس.")
+        return word

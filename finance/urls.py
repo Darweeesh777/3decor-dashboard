@@ -1,10 +1,14 @@
 from django.urls import path
 
-from . import views
+from . import views, views_quick
 
 urlpatterns = [
     path("transactions/", views.transactions, name="transactions"),
     path("transactions/activity/", views.activity_log, name="activity_log"),
+    path("transactions/quick/", views_quick.quick_entry, name="quick_entry"),
+    path("transactions/quick/confirm/", views_quick.quick_confirm, name="quick_confirm"),
+    path("transactions/keywords/", views_quick.keywords, name="keywords"),
+    path("transactions/keywords/<int:pk>/delete/", views_quick.keyword_delete, name="keyword_delete"),
     path("transactions/settings/", views.finance_settings, name="finance_settings"),
     path("transactions/<str:kind>/new/", views.txn_new, name="txn_new"),
     path("transactions/<str:kind>/<int:pk>/", views.txn_detail, name="txn_detail"),

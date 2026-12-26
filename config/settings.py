@@ -108,6 +108,9 @@ MEDIA_URL = "/files/"
 FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 DATA_UPLOAD_MAX_MEMORY_SIZE = 30 * 1024 * 1024
 
+# The class that turns quick-entry text into drafts (interface: finance/parsing/base.py).
+QUICK_ENTRY_PARSER = "finance.parsing.rules.RuleParser"
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 if not DEBUG:

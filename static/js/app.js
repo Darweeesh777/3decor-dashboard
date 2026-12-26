@@ -276,4 +276,39 @@ document.addEventListener('click', async e => {
   if (!b) return;
   try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'تم النسخ'; setTimeout(() => b.textContent = 'نسخ بيانات الدخول', 2000); } catch (_) { /* clipboard blocked: the text stays visible */ }
 });
+
+/* ---------- quick entry: draft cards ---------- */
+const drafts = $('#drafts');
+if (drafts) {
+  const cell = (card, name) => $(`[data-cell="${name}"]`, card);
+  const input = (card, name) => $('select, input', cell(card, name));
+  const settle = c => { if ($('select, input', c).value) { c.classList.remove('miss'); $('.note', c)?.remove(); } };
+  const sync = () => {
+    let missing = false;
+    $$('[data-draft]', drafts).forEach(card => {
+      const kind = input(card, 'kind').value, off = $('.skip input', card).checked;
+      cell(card, 'category').hidden = kind === 'payment';
+      cell(card, 'payment_type').hidden = kind === 'expense';
+      card.classList.toggle('off', off);
+      if (!off && (!input(card, 'date').value || !input(card, 'method').value)) missing = true;
+    });
+    $('.fill', drafts).hidden = !missing;
+  };
+  drafts.addEventListener('change', e => { const c = e.target.closest('[data-cell]'); if (c) settle(c); sync(); });
+  drafts.addEventListener('input', e => { const c = e.target.closest('[data-cell]'); if (c) settle(c); });
+  drafts.addEventListener('click', e => {
+    const pick = e.target.closest('[data-pick]'), fill = e.target.closest('[data-fill]');
+    if (pick) { const c = pick.closest('[data-cell]'); $('select', c).value = pick.dataset.pick; settle(c); }
+    if (fill) $$('[data-draft]', drafts).forEach(card => {
+      const i = input(card, fill.dataset.fill);
+      if (!i.value) { i.value = fill.dataset.value; settle(cell(card, fill.dataset.fill)); }
+    });
+    sync();
+  });
+  /* the server also refuses a second save of the same drafts */
+  let sent = false;
+  drafts.addEventListener('submit', e => { if (sent) e.preventDefault(); sent = true; });
+  addEventListener('pageshow', () => { sent = false; sync(); });
+  sync();
+}
 }

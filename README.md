@@ -15,6 +15,7 @@ A web platform for 3DECOR interior design and finishing: an Arabic (RTL) workspa
 - Payments: cash, bank transfer, cheque or other; types deposit, installment, progress payment, final payment or other; optional receipt (image or PDF).
 - Expenses: materials, labor, transport, equipment or other, optionally linked to a project stage.
 - Transactions page with filters (project, payment or expense, category, date range, text) and a details page for each transaction.
+- Quick entry: type or dictate one sentence, for example `صرفت 3500 جنيه أسمنت ورمل لشقة التجمع و1200 للسباك`, review the draft cards, then confirm. Local rules, no AI service. The words that decide the category can be edited.
 - Activity history: a read-only page showing who added, edited or deleted a payment or expense, when, and the old and new values. Filter by project, user or date.
 - Opening balance for the company cash figure.
 
@@ -88,13 +89,15 @@ Client accounts are then created from the add-project page.
 .venv\Scripts\python manage.py test
 ```
 
-62 tests cover:
+105 tests cover:
 
 - sign-in and sign-out, and redirects by role
 - creating a project with an automatic client account, unique usernames and the one-time password
 - editing projects and progress, search and filters, images and the payment schedule
 - payment and expense calculations, including the example above
 - transaction filters and validation
+- the quick-entry parser (44 Egyptian Arabic sentences), draft confirmation and saving only once
+- money display with and without piasters
 - the activity history: recording, filters, permissions and protection from changes
 - the client seeing only their own project and never expenses
 - protected files and password reset
@@ -124,7 +127,7 @@ set DJANGO_HTTPS=1
 | `config/` | Settings, main URLs, WSGI entry point |
 | `accounts/` | User model with engineer and client roles, sign-in, client accounts, username and password generation |
 | `projects/` | Projects, stages, payment schedule, images, dashboard, protected files, demo data command (`management/commands/seed_demo.py`), template filters for EGP and Arabic dates |
-| `finance/` | Payments, expenses, company opening balance; `services.py` holds every calculation; `activity.py` is the only place that writes payments and expenses, and logs each change |
+| `finance/` | Payments, expenses, company opening balance; `services.py` holds every calculation; `activity.py` is the only place that writes payments and expenses, and logs each change; `quick_entry.py` and `parsing/` turn text into drafts |
 | `portal/` | Client pages: My project and My payments |
 | `templates/` | Pages (Django templates, Arabic RTL) |
 | `static/css/app.css`, `static/js/app.js` | The design system and page behavior (no build step) |

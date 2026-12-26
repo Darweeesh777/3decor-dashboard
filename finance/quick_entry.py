@@ -1,0 +1,114 @@
+"""Quick entry: text → editable drafts → confirmed records. Reads the text; saves only in `save_drafts`."""
+import uuid
+
+from django import forms
+from django.db import IntegrityError, transaction
+from django.utils import timezone
+
+from projects.fields import DateInput, MoneyField
+from projects.models import Project
+
+from .activity import create_transaction
+from .models import ActivityLog, CategoryKeyword, Expense, Method, Payment, QuickEntrySubmission
+from .parsing import ParseContext, ProjectName, get_parser
+
+MAX_TEXT = 2000
+MAX_DRAFTS = 20
+BLANK = [("", "اختار")]
+
+
+class QuickTextForm(forms.Form):
+    text = forms.CharField(
+        label="اكتب أو قول المصروف", max_length=MAX_TEXT,
+        widget=forms.Textarea(attrs={"rows": 3, "placeholder": "مثال: صرفت 3500 جنيه أسمنت ورمل لشقة التجمع و1200 للسباك"}),
+        error_messages={"required": "اكتب أو قول المصروف الأول.", "max_length": f"النص طويل. الحد الأقصى {MAX_TEXT} حرف."},
+    )
+
+
+class DraftForm(forms.Form):
+    """One draft card. The same fields and limits as the ordinary payment and expense forms."""
+
+    skip = forms.BooleanField(label="ماتسجلش دي", required=False)
+    kind = forms.ChoiceField(label="النوع", choices=BLANK + ActivityLog.Kind.choices[::-1], error_messages={"required": "حدد: مصروف ولا دفعة؟"})
+    amount = MoneyField(label="المبلغ بالجنيه", error_messages={
+        "required": "اكتب المبلغ.", "invalid": "أدخل مبلغًا صحيحًا بالأرقام.", "min_value": "المبلغ يجب أن يكون أكبر من صفر."})
+    project = forms.ModelChoiceField(label="المشروع", queryset=Project.objects.none(), empty_label="اختار المشروع", error_messages={"required": "اختار المشروع."})
+    category = forms.ChoiceField(label="التصنيف", choices=BLANK + Expense.Category.choices, required=False)
+    payment_type = forms.ChoiceField(label="نوع الدفعة", choices=BLANK + Payment.Type.choices, required=False)
+    date = forms.DateField(label="التاريخ", widget=DateInput(), error_messages={"required": "اختار التاريخ."})
+    method = forms.ChoiceField(label="طريقة الدفع", choices=BLANK + Method.choices, error_messages={"required": "اختار طريقة الدفع."})
+    description = forms.CharField(label="البيان", required=False, max_length=200)
+    options = forms.CharField(required=False, widget=forms.HiddenInput())  # the projects the engineer has to choose from
+
+    def __init__(self, *args, issues=None, **kwargs):
+        super().__init__(*args, use_required_attribute=False, **kwargs)
+        self.issues = issues or {}
+        self.fields["project"].queryset = Project.objects.select_related("client").order_by("name")
+
+    def clean(self):
+        data = super().clean()
+        if data.get("skip"):
+            self._errors.clear()  # a skipped card may stay incomplete
+            return data
+        if data.get("kind") == "expense" and not data.get("category"):
+            self.add_error("category", "اختار التصنيف.")
+        if data.get("kind") == "payment" and not data.get("payment_type"):
+            self.add_error("payment_type", "اختار نوع الدفعة.")
+        return data
+
+    def cells(self):
+        """(field, note) for the card; a note means the field is highlighted."""
+        for name in ("kind", "amount", "project", "category", "payment_type", "date", "method", "description"):
+            note = " ".join(self.errors.get(name, [])) if self.is_bound else self.issues.get(name, "")
+            yield self[name], note
+
+    def project_choices(self):
+        raw = self["options"].value() or ""
+        ids = [int(x) for x in raw.split(",") if x.isdigit()]
+        return Project.objects.filter(pk__in=ids).select_related("client").order_by("name") if ids else []
+
+    def build(self, source_text):
+        d = self.cleaned_data
+        common = {k: d[k] for k in ("amount", "project", "date", "method", "description")} | {"source_text": source_text}
+        if d["kind"] == "payment":
+            return Payment(payment_type=d["payment_type"], **common)
+        return Expense(category=d["category"], **common)
+
+
+def parse_text(text):
+    context = ParseContext(
+        today=timezone.localdate(),
+        projects=[ProjectName(p.pk, p.name, p.client.display_name) for p in Project.objects.select_related("client")],
+        keywords=dict(CategoryKeyword.objects.values_list("key", "category")),
+    )
+    return get_parser().parse(text, context)
+
+
+def forms_for(drafts):
+    out = []
+    for i, d in enumerate(drafts):
+        initial = {k: getattr(d, k) for k in ("kind", "amount", "project", "category", "payment_type", "date", "method", "description")}
+        initial["options"] = ",".join(map(str, d.project_options))
+        out.append(DraftForm(initial=initial, issues=d.issues, prefix=f"d{i}"))
+    return out
+
+
+def bound_forms(data):
+    count = data.get("count", "")
+    count = int(count) if count.isdigit() else 0
+    return [DraftForm(data, prefix=f"d{i}") for i in range(min(count, MAX_DRAFTS))]
+
+
+def new_token():
+    return uuid.uuid4()
+
+
+def save_drafts(forms_, token, text, user):
+    """Saves every draft that was not skipped, all or nothing. Returns None if this token was already used."""
+    with transaction.atomic():
+        try:
+            with transaction.atomic():
+                QuickEntrySubmission.objects.create(token=token, user=user)
+        except IntegrityError:
+            return None
+        return [create_transaction(f.build(text), user) for f in forms_ if not f.cleaned_data.get("skip")]

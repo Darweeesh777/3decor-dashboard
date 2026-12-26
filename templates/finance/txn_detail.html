@@ -19,6 +19,7 @@
         {% if t.kind == 'out' %}<div><div class="k">المرحلة</div><div class="v">{{ t.stage.name|default:"—" }}</div></div>{% endif %}
         <div class="wide"><div class="k">البيان</div><div class="v">{{ t.description|default:"—" }}</div></div>
         {% if t.notes %}<div class="wide"><div class="k">ملاحظات</div><div class="v" style="font-weight:400;white-space:pre-line">{{ t.notes }}</div></div>{% endif %}
+        {% if t.source_text %}<div class="wide"><div class="k">النص الأصلي (إدخال سريع)</div><div class="v" style="font-weight:400;white-space:pre-line">{{ t.source_text }}</div></div>{% endif %}
         <div><div class="k">سجّلها</div><div class="v">{{ t.created_by.display_name|default:"—" }}</div></div>
         <div><div class="k">وقت التسجيل</div><div class="v">{{ t.created_at|ardate }} <bdi dir="ltr">{{ t.created_at|time:"H:i" }}</bdi></div></div>
       </div>

@@ -5,6 +5,7 @@
 <main class="page"><div class="wrap" style="max-width:760px">
   <div class="crumb"><a href="{% url 'transactions' %}">الحركات المالية</a>{% if obj %}<span>/</span><a href="{% url 'txn_detail' kind obj.pk %}">{{ obj.label }}</a>{% endif %}</div>
   <div class="page-head"><div><h1>{{ title }}</h1><p>{% if kind == 'payment' %}مبلغ استلمته من العميل على مشروعه.{% else %}تكلفة على المشروع. لا تظهر للعميل.{% endif %}</p></div></div>
+  {% if kind == 'expense' and not obj %}{% include "partials/quick_box.html" %}<p class="mut" style="margin:24px 0 12px">أو سجّل المصروف بالتفصيل:</p>{% endif %}
   <form method="post" enctype="multipart/form-data" class="panel d form" novalidate>
     {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
     {% if form.errors %}<div class="errors" role="alert">راجع الحقول المميزة باللون الأحمر.{% for e in form.non_field_errors %} {{ e }}{% endfor %}</div>{% endif %}
