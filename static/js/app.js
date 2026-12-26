@@ -206,6 +206,13 @@ if (feeRadios.length) {
   feeRadios.forEach(r => r.addEventListener('change', sync)); sync();
 }
 
+/* ---------- new project: the payment schedule is worked out from the contract value ---------- */
+const scheduleBox = $('#schedule-box');
+if (scheduleBox) {
+  const value = $('#id_contract_value'), sync = () => { scheduleBox.hidden = !toNum(value.value); };
+  value.addEventListener('input', sync); addEventListener('pageshow', sync); sync();
+}
+
 /* ---------- show / hide password ---------- */
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-pw]');

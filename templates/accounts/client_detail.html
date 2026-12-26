@@ -14,9 +14,9 @@
   </div>
   {% include "partials/credentials.html" %}
   <div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-    <div class="stat"><span>إجمالي التعاقدات</span><b class="f">{{ totals.contract|money }}</b></div>
+    <div class="stat"><span>إجمالي التعاقدات</span><b class="f">{% if totals.contract is None %}—{% else %}{{ totals.contract|money }}{% endif %}</b></div>
     <div class="stat"><span>إجمالي المدفوع</span><b class="f">{{ totals.collected|money }}</b></div>
-    <div class="stat hi"><span>المتبقي</span><b class="f">{{ totals.remaining|money }}</b></div>
+    <div class="stat hi"><span>المتبقي</span><b class="f">{% if totals.remaining is None %}—{% else %}{{ totals.remaining|money }}{% endif %}</b></div>
   </div>
   <div class="cols">
     <div class="stack">
@@ -24,8 +24,8 @@
         <div class="top"><h2 style="margin:0">مشروعات العميل</h2><a class="btn sec sm" href="{% url 'project_new' %}">مشروع جديد</a></div>
         {% if rows %}
         <ul class="due">{% for r in rows %}
-          <li><a href="{{ r.project.get_absolute_url }}"><b>{{ r.project.name }}</b></a><span class="f">{{ r.summary.contract|money }}</span>
-            <small>{{ r.project.get_status_display }} · نسبة التنفيذ {{ r.project.progress|pct }} · مدفوع {{ r.summary.paid_pct|pct }}</small><small>المتبقي {{ r.summary.remaining|money }}</small></li>
+          <li><a href="{{ r.project.get_absolute_url }}"><b>{{ r.project.name }}</b></a><span class="f">{% if r.summary.contract %}{{ r.summary.contract|money }}{% else %}—{% endif %}</span>
+            <small>{{ r.project.get_status_display }} · نسبة التنفيذ {{ r.project.progress|pct }} · مدفوع {% if r.summary.contract %}{{ r.summary.paid_pct|pct }}{% else %}{{ r.summary.collected|money }}{% endif %}</small><small>{% if r.summary.contract %}المتبقي {{ r.summary.remaining|money }}{% else %}بدون قيمة تعاقد{% endif %}</small></li>
         {% endfor %}</ul>
         {% else %}<p class="mut">لا يوجد مشروع مرتبط بهذا الحساب بعد.</p>{% endif %}
       </section>

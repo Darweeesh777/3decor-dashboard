@@ -40,15 +40,17 @@ def with_totals(qs=None):
 
 
 def project_summary(project):
+    """`remaining` and `paid_pct` are None for a project with no contract value: there is no total to compare with."""
+    contract = project.contract_value
     collected = project.payments.aggregate(t=Sum("amount"))["t"] or ZERO
     spent = project.expenses.aggregate(t=Sum("amount"))["t"] or ZERO
     return {
-        "contract": project.contract_value,
+        "contract": contract,
         "collected": collected,
         "spent": spent,
-        "remaining": max(project.contract_value - collected, ZERO),
+        "remaining": max(contract - collected, ZERO) if contract else None,
         "net": collected - spent,
-        "paid_pct": float(collected / project.contract_value * 100) if project.contract_value else 0,
+        "paid_pct": float(collected / contract * 100) if contract else None,
     }
 
 
@@ -138,8 +140,8 @@ def stage_spending(project):
         s = spent.get(stage.pk, ZERO)
         rows.append({
             "stage": stage, "done": done, "spent": s, "budget": stage.budget,
-            "over": s - stage.budget if s > stage.budget + 400 else ZERO,
-            "pct": float(min(s / stage.budget * 100, 100)) if stage.budget else (100.0 if s else 0.0),
+            "over": s - stage.budget if stage.budget and s > stage.budget + 400 else ZERO,
+            "pct": float(min(s / stage.budget * 100, 100)) if stage.budget else 0.0,
         })
     return rows, spent.get(None, ZERO)
 

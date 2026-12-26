@@ -89,7 +89,7 @@
           <div class="stack" style="gap:14px">{% include "partials/field.html" with field=form.model_raw %}{% include "partials/field.html" with field=form.model_done %}</div>
         </details>
       </fieldset></section>
-      {% if is_new %}<section class="panel d">{% include "partials/field.html" with field=form.create_schedule %}<p class="section-note" style="margin-top:4px">يمكنك تعديل الدفعات وتواريخها بعد الحفظ.</p></section>{% endif %}
+      {% if is_new %}<section class="panel d" id="schedule-box">{% include "partials/field.html" with field=form.create_schedule %}<p class="section-note" style="margin-top:4px">يُحسب من قيمة التعاقد، وبدونها لا يُنشأ جدول. يمكنك تعديل الدفعات وتواريخها بعد الحفظ.</p></section>{% endif %}
       <div class="form-actions">
         <button class="btn pri" type="submit" style="flex:1" data-busy="جارٍ الحفظ">{% if is_new %}حفظ المشروع وإنشاء الحساب{% else %}حفظ التعديلات{% endif %}</button>
         <a class="btn ghost" href="{% if project %}{{ project.get_absolute_url }}{% else %}{% url 'project_list' %}{% endif %}">إلغاء</a>

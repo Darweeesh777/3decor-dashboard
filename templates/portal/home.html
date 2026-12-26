@@ -28,16 +28,18 @@
     <div>
       <h2>حسابك معنا</h2>
       <p class="mut">{{ project.name }} · {{ project.area|area }} · {{ project|status_badge }}</p>
-      {% if schedule %}<div class="seg" role="img" aria-label="دفعت {{ s.paid_pct|stringformat:".0f" }}% من قيمة التعاقد">{% for r in schedule %}<i class="{% if r.state == 'paid' %}p{% elif r.state == 'late' %}l{% elif r.state == 'next' %}x{% endif %}" style="flex:{{ r.inst.amount|num|cut:',' }}" title="{{ r.inst.label }}"></i>{% endfor %}</div>
-      {% else %}<div class="seg" role="img" aria-label="دفعت {{ s.paid_pct|stringformat:".0f" }}% من قيمة التعاقد"><i class="p" style="flex:{{ s.paid_pct|stringformat:".0f" }}"></i><i style="flex:{{ 100|minus:s.paid_pct|stringformat:".0f" }}"></i></div>{% endif %}
+      {% if schedule %}<div class="seg" role="img" aria-label="{% if s.contract %}دفعت {{ s.paid_pct|stringformat:".0f" }}% من قيمة التعاقد{% else %}جدول الدفعات{% endif %}">{% for r in schedule %}<i class="{% if r.state == 'paid' %}p{% elif r.state == 'late' %}l{% elif r.state == 'next' %}x{% endif %}" style="flex:{{ r.inst.amount|num|cut:',' }}" title="{{ r.inst.label }}"></i>{% endfor %}</div>
+      {% elif s.contract %}<div class="seg" role="img" aria-label="دفعت {{ s.paid_pct|stringformat:".0f" }}% من قيمة التعاقد"><i class="p" style="flex:{{ s.paid_pct|stringformat:".0f" }}"></i><i style="flex:{{ 100|minus:s.paid_pct|stringformat:".0f" }}"></i></div>{% endif %}
       <div class="trio" style="justify-content:space-between;color:var(--mut)">
-        <div>قيمة العقد<span class="f" style="font-size:30px;color:var(--ink)">{{ s.contract|money }}</span></div>
+        {% if s.contract %}<div>قيمة العقد<span class="f" style="font-size:30px;color:var(--ink)">{{ s.contract|money }}</span></div>{% endif %}
         <div>دفعت<span class="f" style="font-size:30px;color:var(--ink)">{{ s.collected|money }}</span></div>
-        <div>المتبقي<span class="f" style="font-size:30px;color:var(--ink)">{{ s.remaining|money }}</span></div>
+        {% if s.contract %}<div>المتبقي<span class="f" style="font-size:30px;color:var(--ink)">{{ s.remaining|money }}</span></div>{% endif %}
       </div>
     </div>
     {% if next %}
       <div class="nxt"><span>الدفعة القادمة، {% if next.state == 'late' %}مستحقة منذ {{ next.inst.due_date|ardate:"short" }}{% else %}{{ next.inst.due_date|ardate:"short" }}{% endif %}</span><span class="f">{{ next.outstanding|money }}</span><a class="btn dk" href="{% url 'portal_payments' %}{% if projects|length > 1 %}?p={{ project.pk }}{% endif %}">تفاصيل الدفعات</a></div>
+    {% elif not s.contract %}
+      <div class="nxt"><span>دفعت حتى الآن</span><span class="f">{{ s.collected|money }}</span><a class="btn dk" href="{% url 'portal_payments' %}{% if projects|length > 1 %}?p={{ project.pk }}{% endif %}">تفاصيل الدفعات</a></div>
     {% elif s.remaining <= 0 %}
       <div class="nxt"><b style="font-size:24px">سددت كل الدفعات</b><span>شكرًا لثقتك في 3DECOR.</span></div>
     {% else %}

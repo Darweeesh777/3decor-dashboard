@@ -11,7 +11,7 @@ IMAGE_ACCEPT = "image/jpeg,image/png,image/webp"
 
 
 class ProjectBaseForm(forms.ModelForm):
-    contract_value = MoneyField(label="قيمة التعاقد")
+    contract_value = MoneyField(label="قيمة التعاقد", required=False)
     fee_type = forms.ChoiceField(label="حساب الشركة", choices=Project.Fee.choices, widget=forms.RadioSelect,
                                  error_messages={"required": "اختر: نسبة ربح أو مبلغ ثابت."})
     fee_percent = MoneyField(label="نسبة الربح ٪", required=False, max_digits=5, max_value=100, error_messages={

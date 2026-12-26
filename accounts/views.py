@@ -112,11 +112,13 @@ def client_detail(request, pk):
     from finance.models import Payment
 
     payments = Payment.objects.filter(project__client=client).select_related("project")
+    # What is left is worked out only over projects with a contract value.
+    agreed = [r["summary"] for r in rows if r["summary"]["contract"]]
     totals = {
-        "contract": sum((r["summary"]["contract"] for r in rows), ZERO),
+        "contract": sum((s["contract"] for s in agreed), ZERO) if agreed or not rows else None,
         "collected": sum((r["summary"]["collected"] for r in rows), ZERO),
     }
-    totals["remaining"] = max(totals["contract"] - totals["collected"], ZERO)
+    totals["remaining"] = None if totals["contract"] is None else max(totals["contract"] - sum((s["collected"] for s in agreed), ZERO), ZERO)
     creds = pop_credentials(request)
     if creds and creds.get("user") != client.pk:
         creds = None

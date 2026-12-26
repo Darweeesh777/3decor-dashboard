@@ -37,7 +37,7 @@
           <td>{{ p|status_badge }}</td>
           <td data-hide><div style="display:flex;gap:10px;align-items:center;min-width:140px"><div class="mini" style="flex:1"><i style="width:{{ p.progress }}%"></i></div>{{ p.progress|pct }}</div></td>
           <td class="end" data-hide>{{ p.collected|money }}</td>
-          <td class="end amt">{{ p.contract_value|money }}</td>
+          <td class="end amt">{% if p.contract_value %}{{ p.contract_value|money }}{% else %}<span class="mut">—</span>{% endif %}</td>
         </tr>{% endfor %}
       </tbody></table></div>
   {% else %}
@@ -50,7 +50,7 @@
             <div class="meta"><span>{{ p.client.display_name }}</span><span>·</span><span>{{ p.area|area }}</span><span>·</span><span>{{ p.address }}</span></div>
             <div><div style="display:flex;justify-content:space-between;font-size:14px;color:var(--mut);margin-bottom:6px"><span>نسبة التنفيذ</span><span>{{ p.progress|pct }}</span></div><div class="mini"><i style="width:{{ p.progress }}%"></i></div></div>
             <div class="foot">
-              <div><small>قيمة التعاقد</small><span class="f">{{ p.contract_value|money }}</span></div>
+              {% if p.contract_value %}<div><small>قيمة التعاقد</small><span class="f">{{ p.contract_value|money }}</span></div>{% else %}<div><small>محصّل</small><span class="f">{{ p.collected|money }}</span></div>{% endif %}
               <span class="btn sec sm">عرض المشروع</span>
             </div>
           </div>

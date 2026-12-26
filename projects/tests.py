@@ -1,4 +1,5 @@
 from accounts.models import User
+from finance.services import project_summary
 from projects.models import Project
 from projects.tests_base import DecorTestCase, png
 
@@ -47,6 +48,33 @@ class ProjectCreationTests(DecorTestCase):
         self.login(self.engineer)
         self.client.post("/projects/new/", self.form(client_mode="existing", existing_client=self.client_a.pk))
         self.assertEqual(Project.objects.get(name="شقة القاهرة الجديدة").client, self.client_a)
+
+    def test_contract_value_is_optional(self):
+        self.login(self.engineer)
+        self.client.post("/projects/new/", self.form(contract_value="", client_mode="existing", existing_client=self.client_b.pk))
+        p = Project.objects.get(name="شقة القاهرة الجديدة")
+        self.assertEqual((p.contract_value, p.installments.count(), [s.budget for s in p.stages.all()]), (None, 0, [0] * 8))
+        p.progress = 50
+        p.save()
+        self.assertEqual([d for _, d in p.stage_progress()], [1, 1, 1, 1, 0, 0, 0, 0])
+        self.pay(p, 7000)
+        self.spend(p, 2500, stage=p.stages.first())
+        s = project_summary(p)
+        self.assertEqual((s["remaining"], s["paid_pct"], s["net"]), (None, None, 4500))
+        for url in ("/projects/", "/projects/?view=table", f"/projects/{p.pk}/", f"/projects/{p.pk}/?tab=transactions", f"/projects/{p.pk}/edit/", "/dashboard/"):
+            self.assertEqual(self.client.get(url).status_code, 200, url)
+        r = self.client.get(f"/projects/{p.pk}/")
+        for wrong in ("المتبقي على العميل", "فوق الميزانية", "سعر المتر", "None"):
+            self.assertNotContains(r, wrong)
+        # the other project of the same client still counts: 900,000 agreed, nothing paid on it
+        totals = self.client.get(f"/clients/{self.client_b.pk}/").context["totals"]
+        self.assertEqual((totals["contract"], totals["collected"], totals["remaining"]), (900000, 7000, 900000))
+        self.login(self.client_b)
+        for url in (f"/me/?p={p.pk}", f"/me/payments/?p={p.pk}"):
+            r = self.client.get(url)
+            self.assertContains(r, "7,000")
+            for wrong in ("قيمة العقد", "من قيمة التعاقد", "المتبقي", "سددت كل الدفعات", "None"):
+                self.assertNotContains(r, wrong, msg_prefix=url)
 
     def test_validation(self):
         self.login(self.engineer)

@@ -50,7 +50,8 @@ class Project(models.Model):
     )
     address = models.CharField("العنوان", max_length=255)
     area = models.DecimalField("المساحة (م²)", max_digits=8, decimal_places=1, validators=[MinValueValidator(Decimal("1"))])
-    contract_value = models.DecimalField("قيمة التعاقد", max_digits=14, decimal_places=2, validators=[MinValueValidator(Decimal("1"))])
+    # Optional: some projects have no agreed total. Then nothing is "remaining" and stages get no budget.
+    contract_value = models.DecimalField("قيمة التعاقد", max_digits=14, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal("1"))])
     # How the company is paid. Internal: never shown to the client. Empty on projects created before the choice existed.
     fee_type = models.CharField("حساب الشركة", max_length=8, choices=Fee.choices, blank=True)
     fee_percent = models.DecimalField("نسبة الربح ٪", max_digits=5, decimal_places=2, null=True, blank=True,
@@ -85,13 +86,15 @@ class Project(models.Model):
 
     def create_default_stages(self):
         total = sum(w for _, w in DEFAULT_STAGES)
-        build_budget = self.contract_value * BUDGET_SHARE_OF_CONTRACT
+        build_budget = (self.contract_value or 0) * BUDGET_SHARE_OF_CONTRACT
         for order, (name, weight) in enumerate(DEFAULT_STAGES):
             budget = (build_budget * weight / total / 500).quantize(Decimal("1")) * 500
             Stage.objects.create(project=self, name=name, budget=budget, order=order)
 
     def create_default_installments(self, shares=(25, 25, 20, 20, 10)):
         """Contract split into installments spread evenly from the start date to the expected delivery."""
+        if not self.contract_value:
+            return
         from datetime import timedelta
 
         start = self.start_date
@@ -106,12 +109,15 @@ class Project(models.Model):
     def stage_progress(self):
         """Each stage's completion, derived from overall progress and the stages' budget weights."""
         stages = list(self.stages.all())
-        total = sum(s.budget for s in stages) or Decimal(1)
+        weights = [s.budget for s in stages]
+        if not any(weights):  # no budgets: every stage counts the same
+            weights = [Decimal(1)] * len(stages)
+        total = sum(weights) or Decimal(1)
         done_before = Decimal(0)
         result = []
-        for s in stages:
+        for s, weight in zip(stages, weights):
             start = done_before / total * 100
-            done_before += s.budget
+            done_before += weight
             end = done_before / total * 100
             width = (end - start) or Decimal(1)
             frac = max(Decimal(0), min(Decimal(1), (Decimal(self.progress) - start) / width))

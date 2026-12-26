@@ -35,7 +35,7 @@ Totals are never typed in or stored. They are calculated from the recorded payme
 |---|---|
 | Collected (project) | sum of the project's payments |
 | Spent (project) | sum of the project's expenses |
-| Remaining on the client | contract value − collected, never below 0 |
+| Remaining on the client | contract value − collected, never below 0; not shown when the project has no contract value |
 | Net cash movement (project) | collected − spent |
 | Company percentage (project) | sum of the project's expenses × percentage; shown only, not taken from the company cash balance |
 | Company cash balance | opening balance + all payments − all expenses |
@@ -43,6 +43,8 @@ Totals are never typed in or stored. They are calculated from the recorded payme
 Example: contract 500,000, paid 200,000, spent 120,000 → remaining 300,000 and net 80,000.
 
 A scheduled payment counts as paid once the client's total payments cover it and every payment before it. The next unpaid one is "next"; it becomes "late" after its due date.
+
+The contract value is optional. Without it a project has no remaining figure, no automatic payment schedule and no stage budgets; installments and budgets can still be added by hand.
 
 New projects get eight default stages (مباني، محارة، تأسيس، عزل، أرضيات، دهانات، نجارة، تسليم). Their budgets add up to 80% of the contract value and can be edited. If you tick "create schedule", five payments of 25/25/20/20/10% are spread between the start and delivery dates.
 
@@ -92,7 +94,7 @@ Client accounts are then created from the add-project page.
 .venv\Scripts\python manage.py test
 ```
 
-125 tests cover:
+126 tests cover:
 
 - sign-in and sign-out, and redirects by role
 - creating a project with an automatic client account, unique usernames and the one-time password

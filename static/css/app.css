@@ -316,7 +316,7 @@ footer{background:var(--ink);color:var(--dm);padding:22px 0;font-size:15px}
   .house{margin:-10px -20px -14px;order:0}.pick{margin-top:0}.sg>div:first-child{display:contents}.co{order:-1}.pick{order:2}
   .stage:before{width:130%;left:-15%;top:14%;height:46%}
   .big{font-size:56px}.sheet{border-radius:0 48px 0 0;padding:40px 0 112px}.g2{gap:44px}
-  .stg li{grid-template-columns:1fr auto;gap:8px 12px}.stg .bar{grid-column:1/-1;grid-row:2}
+  .stg li{grid-template-columns:1fr auto;gap:8px 12px}.stg .nobar{display:none}.stg .bar{grid-column:1/-1;grid-row:2}
   .gal{grid-template-columns:repeat(2,1fr);grid-auto-rows:130px}.trio{gap:22px}.trio .f{font-size:21px}
   .hero{height:88svh;min-height:600px}.hc .wrap{grid-template-columns:1fr;gap:14px}.hc{padding-bottom:20px}
   .cs,.dark{padding:44px 0}.last{padding-bottom:120px!important}.dark h2,.cs h2{font-size:28px}

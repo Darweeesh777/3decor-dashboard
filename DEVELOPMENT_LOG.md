@@ -28,6 +28,12 @@ One feature at a time, with the owner's review after each:
 
 ## Completed
 
+### 2026-12-26: Optional contract value (branch `feature/finance-phase-1`)
+
+- [x] A project can be saved with no contract value. The remaining amount, paid percentage and price per metre are then hidden for the engineer and the client, instead of showing 0
+- [x] No automatic payment schedule or stage budgets without it; both can be added by hand
+- [x] Migration `projects.0003_optional_contract_value` changes no existing row
+
 ### 2026-12-26: Expense items and company fee (branch `feature/finance-phase-1`)
 
 - [x] 21 items (بنود) agreed with the owner; every new expense needs one, next to the existing type (materials, labor, transport, equipment, other). Older expenses stay without an item until one is chosen
