@@ -363,3 +363,14 @@ footer{background:var(--ink);color:var(--dm);padding:22px 0;font-size:15px}
 .again{margin-top:20px}.again summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--mut);text-decoration:underline;text-underline-offset:4px}
 .words{display:flex;gap:8px;flex-wrap:wrap}.words form{display:inline-flex;align-items:center;background:var(--soft);border-radius:10px;padding-inline-start:12px}
 .words button{min-width:44px;min-height:44px;color:var(--mut)}.words button:hover{color:var(--late)}
+/* expense items (بنود) */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.chips[hidden]{display:none}
+.chips button{min-height:44px;padding:6px 14px;border-radius:10px;background:var(--soft);color:var(--ink);font-size:16px}
+.chips button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.fee{display:grid;gap:10px}
+.item summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:700;font-size:18px}
+.item summary small{color:var(--mut);font-weight:400}
+.item h3{font-size:16px;margin:18px 0 8px}
+.item .add{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.item .add input{flex:1 1 150px;min-width:0}.item .add select{flex:0 1 150px;min-width:0;width:auto}
+.words small{color:var(--mut);margin-inline-start:6px}

@@ -1,19 +1,27 @@
 {% extends "base.html" %}
-{% block title %}كلمات التصنيف{% endblock %}
+{% block title %}البنود والكلمات{% endblock %}
 {% block header_class %}solid{% endblock %}
 {% block body %}
 <main class="page"><div class="wrap" style="max-width:760px">
-  <div class="crumb"><a href="{% url 'quick_entry' %}">إدخال سريع</a></div>
-  <div class="page-head"><div><h1>كلمات التصنيف</h1><p>لو الكلمة موجودة في كلامك، الإدخال السريع يختار تصنيفها.</p></div></div>
-  <form method="post" class="panel" style="margin-bottom:24px" novalidate>{% csrf_token %}
-    <div class="fg">{% include "partials/field.html" with field=form.word %}{% include "partials/field.html" with field=form.category %}</div>
-    <p class="mut" style="margin-top:10px">لتغيير تصنيف كلمة موجودة، اكتبها تاني بالتصنيف الجديد.</p>
-    <div class="form-actions"><button class="btn dk" type="submit">إضافة</button></div>
+  <div class="crumb"><a href="{% url 'transactions' %}">الحركات المالية</a></div>
+  <div class="page-head"><div><h1>البنود والكلمات</h1><p>دوس على البند عشان تعدّل اسمه، واقتراحات البيان، والكلمات اللي الإدخال السريع بيعرفه منها.</p></div></div>
+  {% if error %}<div class="errors" role="alert">{{ error }}</div>{% endif %}
+  <form method="post" action="{% url 'item_add' %}" class="panel item" style="margin-bottom:24px">{% csrf_token %}
+    <label for="new-item">بند جديد</label>
+    <div class="add field"><input id="new-item" name="name" maxlength="60" required autocomplete="off" placeholder="مثال: حمام سباحة"><button class="btn dk" type="submit">إضافة</button></div>
   </form>
-  {% for label, words in groups %}
-  <section class="panel" style="margin-bottom:14px"><h2>{{ label }}</h2>
-    <div class="words">{% for w in words %}<form method="post" action="{% url 'keyword_delete' w.pk %}" data-confirm="حذف «{{ w.word }}»؟">{% csrf_token %}<span>{{ w.word }}</span><button type="submit" aria-label="حذف {{ w.word }}">✕</button></form>{% empty %}<span class="mut">مفيش كلمات.</span>{% endfor %}</div>
-  </section>
+  {% for i in items %}
+  <details class="panel item" id="item-{{ i.pk }}" style="margin-bottom:10px"{% if i.pk == opened %} open{% endif %}>
+    <summary><span>{{ i.name }}</span><small>{% if i.used %}{{ i.used }} مصروف{% endif %}</small></summary>
+    {% include "finance/_item_lists.html" with phrases=i.phrases.all words=i.keywords.all item=i %}
+    <h3>البند نفسه</h3>
+    <form method="post" action="{% url 'item_rename' i.pk %}" class="add field">{% csrf_token %}<input name="name" value="{{ i.name }}" maxlength="60" required aria-label="اسم البند"><button class="btn sec" type="submit">غيّر الاسم</button></form>
+    {% if not i.used %}<form method="post" action="{% url 'item_delete' i.pk %}" data-confirm="حذف بند «{{ i.name }}» واقتراحاته؟" style="margin-top:10px">{% csrf_token %}<button class="btn danger sm" type="submit">حذف البند</button></form>{% endif %}
+  </details>
   {% endfor %}
+  <details class="panel item" style="margin:24px 0 10px">
+    <summary>لكل البنود</summary>
+    {% include "finance/_item_lists.html" with phrases=general_phrases words=general_words item=None %}
+  </details>
 </div></main>
 {% endblock %}

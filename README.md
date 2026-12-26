@@ -13,9 +13,11 @@ A web platform for 3DECOR interior design and finishing: an Arabic (RTL) workspa
 - Creating a project can create the client's account in the same step. The username is suggested from the client's name, for example `ahmeddarwesh`, and is made unique automatically (`ahmeddarwesh2`). A random password is shown **once** after saving.
 - Clients: list, details, edit, deactivate and reset password (the new password is again shown once).
 - Payments: cash, bank transfer, cheque or other; types deposit, installment, progress payment, final payment or other; optional receipt (image or PDF).
-- Expenses: materials, labor, transport, equipment or other, optionally linked to a project stage.
+- Expenses: an item (بند) such as plumbing or painting, a type (materials, labor, transport, equipment or other) and a description with tap-to-fill suggestions, optionally linked to a project stage.
 - Transactions page with filters (project, payment or expense, category, date range, text) and a details page for each transaction.
 - Quick entry: type or dictate one sentence, for example `صرفت 3500 جنيه أسمنت ورمل لشقة التجمع و1200 للسباك`, review the draft cards, then confirm. Local rules, no AI service. The words that decide the category can be edited.
+- Items page: add, rename or delete items, suggested descriptions and quick entry words. The project page shows spending per item.
+- Company fee per project: a percentage worked out from the project's expenses, or a fixed amount that is recorded as ordinary expenses.
 - Activity history: a read-only page showing who added, edited or deleted a payment or expense, when, and the old and new values. Filter by project, user or date.
 - Opening balance for the company cash figure.
 
@@ -23,7 +25,7 @@ A web platform for 3DECOR interior design and finishing: an Arabic (RTL) workspa
 
 - My project: progress, a before and after slider, the room tour, stages completed and remaining, the contract value, the amount paid and the next payment.
 - My payments: what was paid, the payment schedule, and the remaining balance.
-- Clients never see expenses, profit, internal costs or other clients. Their uploaded files are also protected: every file goes through a permission check.
+- Clients never see expenses, profit, the company fee, internal costs or other clients. Their uploaded files are also protected: every file goes through a permission check.
 
 ## How the numbers are calculated
 
@@ -35,6 +37,7 @@ Totals are never typed in or stored. They are calculated from the recorded payme
 | Spent (project) | sum of the project's expenses |
 | Remaining on the client | contract value − collected, never below 0 |
 | Net cash movement (project) | collected − spent |
+| Company percentage (project) | sum of the project's expenses × percentage; shown only, not taken from the company cash balance |
 | Company cash balance | opening balance + all payments − all expenses |
 
 Example: contract 500,000, paid 200,000, spent 120,000 → remaining 300,000 and net 80,000.
@@ -89,7 +92,7 @@ Client accounts are then created from the add-project page.
 .venv\Scripts\python manage.py test
 ```
 
-106 tests cover:
+125 tests cover:
 
 - sign-in and sign-out, and redirects by role
 - creating a project with an automatic client account, unique usernames and the one-time password

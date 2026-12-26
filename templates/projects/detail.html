@@ -70,6 +70,26 @@
       {% if unstaged %}<p class="mut" style="margin-top:10px">مصروفات بدون مرحلة: {{ unstaged|money }} ج.م</p>{% endif %}
       {% else %}{% include "partials/empty.html" with title="لا توجد مراحل" text="أضف مراحل العمل وميزانياتها من تعديل المشروع." %}{% endif %}
 
+      {% if items %}
+      <div class="top" style="margin:48px 0 8px"><h2>المصروفات بالبنود</h2></div>
+      <ul class="stg">
+        {% for r in items %}
+          <li><b><a href="{% url 'transactions' %}?project={{ project.pk }}&item={{ r.id|default_if_none:'none' }}">{{ r.name }}</a></b>
+            <span class="bar" aria-hidden="true"><i style="width:{{ r.pct|stringformat:".1f" }}%"></i></span>
+            <div>{{ r.total|money }}<br><small>{% if r.materials %}خامات {{ r.materials|money }}{% endif %}{% if r.labor %}{% if r.materials %} · {% endif %}مصنعية {{ r.labor|money }}{% endif %}{% if r.rest %}{% if r.materials or r.labor %} · {% endif %}غير كده {{ r.rest|money }}{% endif %}</small></div></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+
+      <div class="top" style="margin:48px 0 8px"><h2>حساب الشركة</h2><a class="btn sec sm" href="{% url 'project_edit' project.pk %}">{% if fee.type %}تعديل{% else %}اختار{% endif %}</a></div>
+      {% if fee.type == "percent" %}
+      <div class="kv">
+        <div><div class="k">نسبة الربح {{ fee.percent|num }}٪ من المصروفات</div><div class="v">{{ fee.amount|money }} ج.م</div></div>
+        <div><div class="k">صافي حركة النقد بعد النسبة</div><div class="v">{{ fee.net|signed }}</div></div>
+      </div>
+      {% elif fee.type == "fixed" %}<p class="mut">مبلغ ثابت: كل مبلغ بتاخده بيتسجل كمصروف عادي من بند «تصميم وإشراف».</p>
+      {% else %}<p class="mut">لسه ما اخترتش: نسبة ربح ولا مبلغ ثابت.</p>{% endif %}
+
       <div class="top" style="margin:48px 0 8px"><h2>بيانات المشروع</h2></div>
       <div class="kv">
         <div><div class="k">رقم المشروع</div><div class="v">{{ project.code|bdi }}</div></div>

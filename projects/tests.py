@@ -8,7 +8,7 @@ class ProjectCreationTests(DecorTestCase):
         data = {
             "name": "شقة القاهرة الجديدة", "address": "القاهرة الجديدة", "area": "180", "contract_value": "500,000",
             "start_date": "2026-12-01", "expected_end_date": "2027-06-01", "status": "new",
-            "client_mode": "new", "client_full_name": "Ahmed Darwesh", "client_username": "", "client_phone": "",
+            "fee_type": "fixed", "client_mode": "new", "client_full_name": "Ahmed Darwesh", "client_username": "", "client_phone": "",
             "create_schedule": "on",
         }
         data.update(kw)

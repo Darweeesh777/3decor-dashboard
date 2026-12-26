@@ -9,7 +9,7 @@ from projects.fields import DateInput, MoneyField
 from projects.models import Project
 
 from .activity import create_transaction
-from .models import ActivityLog, CategoryKeyword, Expense, Method, Payment, QuickEntrySubmission
+from .models import ActivityLog, CategoryKeyword, Expense, ExpenseItem, Method, Payment, QuickEntrySubmission
 from .parsing import ParseContext, ProjectName, get_parser
 
 MAX_TEXT = 2000
@@ -29,11 +29,12 @@ class DraftForm(forms.Form):
     """One draft card. The same fields and limits as the ordinary payment and expense forms."""
 
     skip = forms.BooleanField(label="ماتسجلش دي", required=False)
-    kind = forms.ChoiceField(label="النوع", choices=BLANK + ActivityLog.Kind.choices[::-1], error_messages={"required": "حدد: مصروف ولا دفعة؟"})
+    kind = forms.ChoiceField(label="الحركة", choices=BLANK + ActivityLog.Kind.choices[::-1], error_messages={"required": "حدد: مصروف ولا دفعة؟"})
     amount = MoneyField(label="المبلغ بالجنيه", error_messages={
         "required": "اكتب المبلغ.", "invalid": "أدخل مبلغًا صحيحًا بالأرقام.", "min_value": "المبلغ يجب أن يكون أكبر من صفر."})
     project = forms.ModelChoiceField(label="المشروع", queryset=Project.objects.none(), empty_label="اختار المشروع", error_messages={"required": "اختار المشروع."})
-    category = forms.ChoiceField(label="التصنيف", choices=BLANK + Expense.Category.choices, required=False)
+    item = forms.ModelChoiceField(label="البند", queryset=ExpenseItem.objects.all(), required=False, empty_label="اختار البند")
+    category = forms.ChoiceField(label="النوع", choices=BLANK + Expense.Category.choices, required=False)
     payment_type = forms.ChoiceField(label="نوع الدفعة", choices=BLANK + Payment.Type.choices, required=False)
     date = forms.DateField(label="التاريخ", widget=DateInput(), error_messages={"required": "اختار التاريخ."})
     method = forms.ChoiceField(label="طريقة الدفع", choices=BLANK + Method.choices, error_messages={"required": "اختار طريقة الدفع."})
@@ -50,15 +51,17 @@ class DraftForm(forms.Form):
         if data.get("skip"):
             self._errors.clear()  # a skipped card may stay incomplete
             return data
-        if data.get("kind") == "expense" and not data.get("category"):
-            self.add_error("category", "اختار التصنيف.")
+        if data.get("kind") == "expense":
+            for name, message in (("item", "اختار البند."), ("category", "اختار النوع.")):
+                if not data.get(name) and name not in self.errors:
+                    self.add_error(name, message)
         if data.get("kind") == "payment" and not data.get("payment_type"):
             self.add_error("payment_type", "اختار نوع الدفعة.")
         return data
 
     def cells(self):
         """(field, note) for the card; a note means the field is highlighted."""
-        for name in ("kind", "amount", "project", "category", "payment_type", "date", "method", "description"):
+        for name in ("kind", "amount", "project", "item", "category", "payment_type", "date", "method", "description"):
             note = " ".join(self.errors.get(name, [])) if self.is_bound else self.issues.get(name, "")
             yield self[name], note
 
@@ -72,14 +75,16 @@ class DraftForm(forms.Form):
         common = {k: d[k] for k in ("amount", "project", "date", "method", "description")} | {"source_text": source_text}
         if d["kind"] == "payment":
             return Payment(payment_type=d["payment_type"], **common)
-        return Expense(category=d["category"], **common)
+        return Expense(item=d["item"], category=d["category"], **common)
 
 
 def parse_text(text):
+    words = list(CategoryKeyword.objects.all())
     context = ParseContext(
         today=timezone.localdate(),
         projects=[ProjectName(p.pk, p.name, p.client.display_name) for p in Project.objects.select_related("client")],
-        keywords=dict(CategoryKeyword.objects.values_list("key", "category")),
+        keywords={k.key: k.category for k in words if k.category},
+        items={k.key: k.item_id for k in words if k.item_id},
     )
     return get_parser().parse(text, context)
 
@@ -87,7 +92,7 @@ def parse_text(text):
 def forms_for(drafts):
     out = []
     for i, d in enumerate(drafts):
-        initial = {k: getattr(d, k) for k in ("kind", "amount", "project", "category", "payment_type", "date", "method", "description")}
+        initial = {k: getattr(d, k) for k in ("kind", "amount", "project", "item", "category", "payment_type", "date", "method", "description")}
         initial["options"] = ",".join(map(str, d.project_options))
         out.append(DraftForm(initial=initial, issues=d.issues, prefix=f"d{i}"))
     return out

@@ -124,7 +124,7 @@ class ConfirmTests(QuickTestCase):
 
     def test_required_choices(self):
         data = self.drafts(self.send())
-        for change in ({"d0-kind": ""}, {"d0-category": ""}, {"d0-kind": "payment", "d0-payment_type": ""}, {"d0-project": "999999"},
+        for change in ({"d0-kind": ""}, {"d0-category": ""}, {"d0-item": ""}, {"d0-item": "999999"}, {"d0-kind": "payment", "d0-payment_type": ""}, {"d0-project": "999999"},
                        {"d0-project": ""}, {"d0-amount": "0"}, {"d0-amount": "-5"}, {"d0-date": ""}, {"d0-kind": "x"}):
             self.assertEqual(self.client.post(CONFIRM, data | change).status_code, 200, change)
         self.assertEqual(Expense.objects.count() + Payment.objects.count(), 0)
@@ -185,14 +185,14 @@ class KeywordTests(QuickTestCase):
         self.assertEqual(CategoryKeyword.objects.get(key="اسمنت").category, "materials")
 
     def test_add_change_and_delete(self):
-        self.assertEqual(parse_text("صرفت 500 نجف")[0].category, "")
-        self.client.post(WORDS, {"word": "نجف", "category": "materials"})
-        self.assertEqual(parse_text("صرفت 500 نجف")[0].category, "materials")
-        self.client.post(WORDS, {"word": "النَّجف", "category": "equipment"})  # same word, other spelling: changed, not repeated
-        word = CategoryKeyword.objects.get(key="نجف")
-        self.assertEqual(parse_text("صرفت 500 نجف")[0].category, "equipment")
+        self.assertEqual(parse_text("صرفت 500 كراكيب")[0].category, "")
+        self.client.post(WORDS, {"word": "كراكيب", "category": "materials"})
+        self.assertEqual(parse_text("صرفت 500 كراكيب")[0].category, "materials")
+        self.client.post(WORDS, {"word": "الكَراكيب", "category": "equipment"})  # same word, other spelling: changed, not repeated
+        word = CategoryKeyword.objects.get(key="كراكيب")
+        self.assertEqual(parse_text("صرفت 500 كراكيب")[0].category, "equipment")
         self.client.post(f"{WORDS}{word.pk}/delete/")
-        self.assertEqual(parse_text("صرفت 500 نجف")[0].category, "")
+        self.assertEqual(parse_text("صرفت 500 كراكيب")[0].category, "")
 
     def test_bad_words(self):
         n = CategoryKeyword.objects.count()

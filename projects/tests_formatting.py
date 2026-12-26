@@ -60,7 +60,7 @@ class ScreensTests(DecorTestCase):
 
     def test_saved_message(self):
         self.login(self.engineer)
-        r = self.client.post("/transactions/expense/new/", {"exp-amount": "2,000.75", "exp-project": self.project_a.pk, "exp-category": "labor",
+        r = self.client.post("/transactions/expense/new/", {"exp-amount": "2,000.75", "exp-project": self.project_a.pk, "exp-item": self.item().pk, "exp-category": "labor",
                              "exp-date": "2026-12-01", "exp-method": "cash"}, follow=True)
         self.assertContains(r, "2,000.75 ج.م")
 

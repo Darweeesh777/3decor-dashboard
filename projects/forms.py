@@ -12,10 +12,15 @@ IMAGE_ACCEPT = "image/jpeg,image/png,image/webp"
 
 class ProjectBaseForm(forms.ModelForm):
     contract_value = MoneyField(label="قيمة التعاقد")
+    fee_type = forms.ChoiceField(label="حساب الشركة", choices=Project.Fee.choices, widget=forms.RadioSelect,
+                                 error_messages={"required": "اختر: نسبة ربح أو مبلغ ثابت."})
+    fee_percent = MoneyField(label="نسبة الربح ٪", required=False, max_digits=5, max_value=100, error_messages={
+        "invalid": "أدخل النسبة بالأرقام، مثال: 15", "min_value": "النسبة يجب أن تكون أكبر من صفر.", "max_value": "النسبة لا تزيد عن 100."})
 
     class Meta:
         model = Project
-        fields = ["name", "address", "area", "contract_value", "start_date", "expected_end_date", "status", "progress",
+        fields = ["name", "address", "area", "contract_value", "fee_type", "fee_percent", "start_date", "expected_end_date",
+                  "status", "progress",
                   "cover_image", "before_image", "model_raw", "model_done", "notes"]
         widgets = {
             "name": forms.TextInput(attrs={"placeholder": "مثال: شقة التجمع الخامس"}),
@@ -32,8 +37,18 @@ class ProjectBaseForm(forms.ModelForm):
             "progress": {"max_value": "النسبة من 0 إلى 100."},
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["fee_type"].required = not self.instance.pk or bool(self.instance.fee_type)
+
     def clean(self):
         data = super().clean()
+        if data.get("fee_type") == Project.Fee.PERCENT:
+            if data.get("fee_percent") is None and "fee_percent" not in self.errors:
+                self.add_error("fee_percent", "اكتب النسبة.")
+        else:  # the hidden box does not count
+            self.errors.pop("fee_percent", None)
+            data["fee_percent"] = None
         start, end = data.get("start_date"), data.get("expected_end_date")
         if start and end and end < start:
             self.add_error("expected_end_date", "تاريخ التسليم يجب أن يكون بعد تاريخ البدء.")

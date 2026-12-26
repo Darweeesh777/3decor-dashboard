@@ -9,7 +9,7 @@ from django.test import TestCase, override_settings
 from PIL import Image
 
 from accounts.models import User
-from finance.models import Expense, Payment
+from finance.models import Expense, ExpenseItem, Payment
 from projects.models import Project
 
 TEMP_MEDIA = tempfile.mkdtemp(prefix="3decor-test-media-")
@@ -56,6 +56,9 @@ class DecorTestCase(TestCase):
 
     def spend(self, project, amount, **kw):
         return Expense.objects.create(project=project, amount=Decimal(amount), date=kw.pop("date", date(2026, 7, 2)), **kw)
+
+    def item(self, name="مباني"):
+        return ExpenseItem.objects.get(name=name)
 
     def login(self, user):
         self.client.force_login(user)

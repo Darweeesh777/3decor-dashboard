@@ -8,8 +8,9 @@ from .models import ActivityLog, Expense, Payment
 
 FIELDS = {
     "payment": ["amount", "project", "payment_type", "date", "method", "description", "notes", "receipt", "source_text"],
-    "expense": ["amount", "project", "category", "stage", "date", "method", "description", "notes", "receipt", "source_text"],
+    "expense": ["amount", "project", "item", "category", "stage", "date", "method", "description", "notes", "receipt", "source_text"],
 }
+LINKED = ("project", "item", "stage")
 MODELS = {"payment": Payment, "expense": Expense}
 
 
@@ -18,7 +19,7 @@ def kind_of(obj):
 
 
 def _raw(obj, name):
-    if name in ("project", "stage"):
+    if name in LINKED:
         return getattr(obj, f"{name}_id")
     if name == "receipt":
         return obj.receipt.name if obj.receipt else ""
@@ -36,7 +37,7 @@ def _text(obj, name):
         return value.isoformat()
     if name == "receipt":
         return value.name.rsplit("/", 1)[-1] if value else ""
-    if name in ("project", "stage"):
+    if name in LINKED:
         return value.name
     display = getattr(obj, f"get_{name}_display", None)
     return str(display() if display else value)

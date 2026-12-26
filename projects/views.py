@@ -131,14 +131,17 @@ def project_detail(request, pk):
     if tab not in ("overview", "transactions", "images"):
         tab = "overview"
     stages, unstaged = services.stage_spending(project)
+    summary = services.project_summary(project)
     creds = pop_credentials(request)
     if creds and creds.get("user") != project.client_id:
         creds = None
     ctx = {
         "project": project, "tab": tab,
-        "s": services.project_summary(project),
+        "s": summary,
         "house": house_context(project, 0),
+        "fee": services.company_fee(project, summary),
         "stages": stages, "unstaged": unstaged,
+        "items": services.item_spending(project),
         "schedule": services.installment_schedule(project),
         "images": project.images.all(),
         "credentials": creds,
@@ -147,7 +150,7 @@ def project_detail(request, pk):
     }
     if tab == "transactions":
         ctx["payments"] = project.payments.order_by("-date", "-id")
-        ctx["expenses"] = project.expenses.select_related("stage").order_by("-date", "-id")
+        ctx["expenses"] = project.expenses.select_related("item", "stage").order_by("-date", "-id")
         ctx["rows"] = services.recent_transactions(10_000, project=project)
     return render(request, "projects/detail.html", ctx)
 

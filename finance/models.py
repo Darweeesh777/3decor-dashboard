@@ -83,6 +83,34 @@ class Payment(Transaction):
         return self.get_payment_type_display()
 
 
+class ExpenseItem(models.Model):
+    """What the work is (بند): سباكة، كهرباء، دهانات... The engineer edits the list."""
+
+    LAST = 999  # "أخرى" stays at the end of the list
+
+    name = models.CharField("البند", max_length=60, unique=True, error_messages={"unique": "البند ده موجود."})
+    order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["order", "name"]
+
+    def __str__(self):
+        return self.name
+
+
+class ItemPhrase(models.Model):
+    """A suggested description (بيان) to tap instead of typing. Without an item it is suggested for all of them."""
+
+    item = models.ForeignKey(ExpenseItem, on_delete=models.CASCADE, null=True, blank=True, related_name="phrases")
+    text = models.CharField("البيان", max_length=80)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self):
+        return self.text
+
+
 class Expense(Transaction):
     """Money the company spent on a project. Never shown to clients."""
 
@@ -94,7 +122,9 @@ class Expense(Transaction):
         OTHER = "other", "أخرى"
 
     project = models.ForeignKey(Project, verbose_name="المشروع", on_delete=models.PROTECT, related_name="expenses")
-    category = models.CharField("التصنيف", max_length=16, choices=Category.choices, default=Category.MATERIALS)
+    # Empty only on expenses recorded before items existed; the forms require it for new ones.
+    item = models.ForeignKey(ExpenseItem, verbose_name="البند", on_delete=models.PROTECT, null=True, blank=True, related_name="expenses")
+    category = models.CharField("النوع", max_length=16, choices=Category.choices, default=Category.MATERIALS)
     stage = models.ForeignKey(Stage, verbose_name="المرحلة", on_delete=models.SET_NULL, null=True, blank=True, related_name="expenses")
 
     kind = "out"
@@ -104,11 +134,11 @@ class Expense(Transaction):
 
     @property
     def label(self):
-        return self.description or self.get_category_display()
+        return self.description or (self.item.name if self.item_id else self.get_category_display())
 
     @property
     def category_label(self):
-        return self.get_category_display()
+        return f"{self.item.name} · {self.get_category_display()}" if self.item_id else self.get_category_display()
 
     def clean(self):
         if self.stage_id and self.project_id and self.stage.project_id != self.project_id:
@@ -116,11 +146,15 @@ class Expense(Transaction):
 
 
 class CategoryKeyword(models.Model):
-    """A word that tells quick entry which category an expense belongs to: سباك → مصنعية. Edited by the engineer."""
+    """A word that tells quick entry the item and the category of an expense: سباك → سباكة، مصنعية.
+
+    Either may be empty: "خامات" fits any item, and "كهرباء" may be materials or labor.
+    """
 
     word = models.CharField("الكلمة", max_length=40)
     key = models.CharField(max_length=40, unique=True, editable=False)  # normalized spelling
-    category = models.CharField("التصنيف", max_length=16, choices=Expense.Category.choices)
+    item = models.ForeignKey(ExpenseItem, verbose_name="البند", on_delete=models.SET_NULL, null=True, blank=True, related_name="keywords")
+    category = models.CharField("النوع", max_length=16, choices=Expense.Category.choices, blank=True)
 
     class Meta:
         ordering = ["category", "word"]

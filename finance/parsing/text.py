@@ -12,7 +12,9 @@ def normalize(text):
 
 
 def without_al(word):
-    return word[2:] if word.startswith("ال") and len(word) > 4 else word
+    while word.startswith("ال") and len(word) > 4:  # twice for الألوميتال, whose own first letters are also ال
+        word = word[2:]
+    return word
 
 
 def variants(word):
@@ -65,6 +67,7 @@ class Token:
     text: str
     norm: str
     type: str  # word | num | date | sep (comma) | stop (end of sentence) | pct
+    item: int | None = None  # the expense item a category word points to
     role: str = ""  # what the parser recognized it as; tokens left without a role form the description
 
 

@@ -12,10 +12,11 @@
     {% include "partials/field.html" with field=form.amount %}
     <div class="fg">
       {% include "partials/field.html" with field=form.project cls="span" %}
-      {% if kind == 'payment' %}{% include "partials/field.html" with field=form.payment_type %}{% else %}{% include "partials/field.html" with field=form.category %}{% include "partials/field.html" with field=form.stage %}{% endif %}
+      {% if kind == 'payment' %}{% include "partials/field.html" with field=form.payment_type %}{% else %}{% include "partials/field.html" with field=form.item %}{% include "partials/field.html" with field=form.category %}{% endif %}
+      {% include "partials/field.html" with field=form.description cls="span" %}
       {% include "partials/field.html" with field=form.date %}
       {% include "partials/field.html" with field=form.method %}
-      {% include "partials/field.html" with field=form.description cls="span" %}
+      {% if kind == 'expense' %}{% include "partials/field.html" with field=form.stage cls="span" %}{% endif %}
       {% include "partials/field.html" with field=form.notes cls="span" %}
       {% include "partials/field.html" with field=form.receipt cls="span" hint="صورة أو PDF، حتى 10 ميجابايت" %}
     </div>

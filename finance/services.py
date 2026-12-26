@@ -5,16 +5,17 @@ status is derived from how much the client has paid so far.
 """
 from collections import OrderedDict
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from itertools import chain
 
 from django.db.models import Count, DecimalField, OuterRef, Subquery, Sum, Value
 from django.db.models.functions import Coalesce, TruncMonth
 from django.utils import timezone
 
+from projects.formatting import CENT
 from projects.models import Project
 
-from .models import CompanySettings, Expense, Payment
+from .models import CompanySettings, Expense, ExpenseItem, Payment
 
 ZERO = Decimal("0")
 MONTHS_AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
@@ -49,6 +50,18 @@ def project_summary(project):
         "net": collected - spent,
         "paid_pct": float(collected / project.contract_value * 100) if project.contract_value else 0,
     }
+
+
+def company_fee(project, summary):
+    """What the company takes for the project. Internal: never part of `client_summary`.
+
+    A percentage is worked out from what was spent so far. A fixed fee has no figure of its own: the engineer
+    records each amount as an ordinary expense, so it is already inside `spent`.
+    """
+    if project.fee_type != Project.Fee.PERCENT:
+        return {"type": project.fee_type}
+    amount = (summary["spent"] * project.fee_percent / 100).quantize(CENT, ROUND_HALF_UP)
+    return {"type": project.fee_type, "percent": project.fee_percent, "amount": amount, "net": summary["net"] - amount}
 
 
 def client_summary(project):
@@ -131,6 +144,21 @@ def stage_spending(project):
     return rows, spent.get(None, ZERO)
 
 
+def item_spending(project):
+    """Spending per item (بند), largest first, split into materials, labor and the rest."""
+    names = dict(ExpenseItem.objects.values_list("pk", "name"))
+    rows = {}
+    for r in project.expenses.order_by().values("item", "category").annotate(t=Sum("amount")):
+        row = rows.setdefault(r["item"], {"id": r["item"], "name": names.get(r["item"], "بدون بند"),
+                                          "total": ZERO, "materials": ZERO, "labor": ZERO, "rest": ZERO})
+        row["total"] += r["t"]
+        row[r["category"] if r["category"] in ("materials", "labor") else "rest"] += r["t"]
+    out = sorted(rows.values(), key=lambda r: -r["total"])
+    for r in out:
+        r["pct"] = float(r["total"] / out[0]["total"] * 100)
+    return out
+
+
 def monthly_flow(months=6, today=None):
     today = today or timezone.localdate()
     keys = []
@@ -159,7 +187,7 @@ def monthly_flow(months=6, today=None):
 
 def recent_transactions(limit=8, project=None):
     pays = Payment.objects.select_related("project")
-    exps = Expense.objects.select_related("project", "stage")
+    exps = Expense.objects.select_related("project", "item", "stage")
     if project is not None:
         pays, exps = pays.filter(project=project), exps.filter(project=project)
     items = sorted(chain(pays.order_by("-date", "-id")[:limit], exps.order_by("-date", "-id")[:limit]),

@@ -39,6 +39,10 @@ class Project(models.Model):
         ON_HOLD = "on_hold", "متوقف"
         COMPLETED = "completed", "مكتمل"
 
+    class Fee(models.TextChoices):
+        PERCENT = "percent", "نسبة ربح"
+        FIXED = "fixed", "مبلغ ثابت"
+
     name = models.CharField("اسم المشروع", max_length=160)
     client = models.ForeignKey(
         settings.AUTH_USER_MODEL, verbose_name="العميل", on_delete=models.PROTECT,
@@ -47,6 +51,10 @@ class Project(models.Model):
     address = models.CharField("العنوان", max_length=255)
     area = models.DecimalField("المساحة (م²)", max_digits=8, decimal_places=1, validators=[MinValueValidator(Decimal("1"))])
     contract_value = models.DecimalField("قيمة التعاقد", max_digits=14, decimal_places=2, validators=[MinValueValidator(Decimal("1"))])
+    # How the company is paid. Internal: never shown to the client. Empty on projects created before the choice existed.
+    fee_type = models.CharField("حساب الشركة", max_length=8, choices=Fee.choices, blank=True)
+    fee_percent = models.DecimalField("نسبة الربح ٪", max_digits=5, decimal_places=2, null=True, blank=True,
+                                      validators=[MinValueValidator(Decimal("0.01")), MaxValueValidator(100)])
     start_date = models.DateField("تاريخ البدء")
     expected_end_date = models.DateField("تاريخ التسليم المتوقع", null=True, blank=True)
     status = models.CharField("الحالة", max_length=16, choices=Status.choices, default=Status.NEW)

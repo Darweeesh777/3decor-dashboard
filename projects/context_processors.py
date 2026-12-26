@@ -16,6 +16,7 @@ def nav(request):
     if not user or not user.is_authenticated or not user.is_engineer:
         return ctx
     from finance.forms import ExpenseForm, PaymentForm
+    from finance.models import ItemPhrase
     from finance.services import with_totals
     from projects.models import Project
 
@@ -25,8 +26,12 @@ def nav(request):
                "stages": [[s.pk, s.name] for s in p.stages.all()]}
         for p in projects
     }
+    phrases = {}
+    for item, text in ItemPhrase.objects.values_list("item", "text"):
+        phrases.setdefault(item or "all", []).append(text)
     return {
         **ctx,
+        "txn_phrases": phrases,
         "txn_projects": projects,
         "txn_data": data,
         "txn_payment_form": PaymentForm(prefix="pay"),

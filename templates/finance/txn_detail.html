@@ -15,7 +15,9 @@
         <div><div class="k">العميل</div><div class="v">{{ t.project.client.display_name }}</div></div>
         <div><div class="k">التاريخ</div><div class="v">{{ t.date|ardate:"long" }}</div></div>
         <div><div class="k">طريقة الدفع</div><div class="v">{{ t.get_method_display }}</div></div>
-        <div><div class="k">{% if t.kind == 'in' %}نوع الدفعة{% else %}التصنيف{% endif %}</div><div class="v">{{ t.category_label }}</div></div>
+        {% if t.kind == 'in' %}<div><div class="k">نوع الدفعة</div><div class="v">{{ t.category_label }}</div></div>
+        {% else %}<div><div class="k">البند</div><div class="v">{{ t.item.name|default:"—" }}</div></div>
+        <div><div class="k">النوع</div><div class="v">{{ t.get_category_display }}</div></div>{% endif %}
         {% if t.kind == 'out' %}<div><div class="k">المرحلة</div><div class="v">{{ t.stage.name|default:"—" }}</div></div>{% endif %}
         <div class="wide"><div class="k">البيان</div><div class="v">{{ t.description|default:"—" }}</div></div>
         {% if t.notes %}<div class="wide"><div class="k">ملاحظات</div><div class="v" style="font-weight:400;white-space:pre-line">{{ t.notes }}</div></div>{% endif %}

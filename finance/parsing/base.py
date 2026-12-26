@@ -13,11 +13,13 @@ class ProjectName:
 
 @dataclass(frozen=True)
 class ParseContext:
-    """Everything a parser may know. `today` is the date in Cairo; `keywords` maps a word to a category."""
+    """Everything a parser may know. `today` is the date in Cairo; `keywords` maps a word to a category
+    (materials, labor...)."""
 
     today: datetime.date
     projects: list[ProjectName]
     keywords: dict[str, str]
+    items: dict[str, int] = field(default_factory=dict)  # word → id of the item (بند) it belongs to
 
 
 @dataclass
@@ -28,6 +30,7 @@ class Draft:
     amount: Decimal | None = None
     project: int | None = None
     project_options: list[int] = field(default_factory=list)  # several possible projects: the engineer chooses
+    item: int | None = None
     category: str = ""
     payment_type: str = ""
     date: datetime.date | None = None

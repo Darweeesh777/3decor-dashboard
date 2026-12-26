@@ -32,14 +32,16 @@ UNITS = {"شيكاره", "شكاره", "شكاير", "متر", "امتار", "ك
 NUMBERED = {"دور", "رقم", "بلوك", "قطعه", "مجاوره", "عماره", "شقه", "فيلا", "حي", "شارع", "تليفون", "موبايل"}
 STOP = {"في", "علي", "من", "عن", "ع", "ب", "مع", "عشان", "علشان", "عند", "الي", "لحد", "كان", "كانت", "ده", "دي", "و", "كمان", "برضه", "تمن", "حساب",
         "بتاريخ", "يوم", "مبلغ", "دفعه", "فلوس", "اللي"}
-FILLER = STOP | {"ل", "ال", "انا", "احنا", "بمبلغ", "قيمه", "بقيمه", "جزء", "تاني", "خلاص"}
-STARTS_WITH_WAW = {"ورق", "ونش", "وصلات", "وصله", "ورشه", "ورش", "وسط", "وزن", "وش", "واجهه", "وقت", "وليد", "وايل", "وحيد", "واحد", "ورنيش"}
+FILLER = (STOP - {"حساب"}) | {"ل", "ال", "انا", "احنا", "بمبلغ", "قيمه", "بقيمه", "جزء", "تاني", "خلاص"}
+# Words between a trade word and what it works on: "خامات تأسيس الكهرباء" is still one thing.
+LINKS = {"تاسيس", "تشطيب", "تركيب", "لزق", "اعمال", "شغل", "حساب", "مواد", "لوازم", "مستلزمات", "طلبات", "بضاعه"}
+STARTS_WITH_WAW = {"وزره", "وزر", "ورق", "ونش", "وصلات", "وصله", "ورشه", "ورش", "وسط", "وزن", "وش", "واجهه", "وقت", "وليد", "وايل", "وحيد", "واحد", "ورنيش"}
 MONTHS = {"يناير": 1, "فبراير": 2, "مارس": 3, "ابريل": 4, "مايو": 5, "يونيو": 6, "يونيه": 6, "يوليو": 7, "يوليه": 7, "اغسطس": 8, "سبتمبر": 9,
           "اكتوبر": 10, "نوفمبر": 11, "ديسمبر": 12}
 DAYS = {"الاتنين": 0, "التلات": 1, "الاربع": 2, "الاربعاء": 2, "الخميس": 3, "الجمعه": 4, "السبت": 5, "الاحد": 6}
 
 NEEDED = {
-    "kind": "حدد: مصروف ولا دفعة من العميل؟", "amount": "اكتب المبلغ.", "project": "اختار المشروع.", "category": "اختار التصنيف.",
+    "kind": "حدد: مصروف ولا دفعة من العميل؟", "amount": "اكتب المبلغ.", "project": "اختار المشروع.", "item": "اختار البند.", "category": "اختار النوع: خامات ولا مصنعية؟",
     "payment_type": "اختار نوع الدفعة.", "date": "التاريخ مش مذكور.", "method": "طريقة الدفع مش مذكورة.",
 }
 
@@ -63,7 +65,8 @@ class RuleParser(EntryParser):
     def parse(self, text, context):
         self.today = context.today
         self.names = NameIndex(context.projects)
-        self.keywords = {tuple(k.split()): v for k, v in context.keywords.items()}
+        words = context.keywords.keys() | context.items.keys()
+        self.keywords = {tuple(k.split()): (context.keywords.get(k, ""), context.items.get(k)) for k in words}
         self.longest = max((len(k) for k in self.keywords), default=0)
         sentences, current = [], []
         for t in tokenize(text):
@@ -77,7 +80,7 @@ class RuleParser(EntryParser):
         drafts, header = [], []
         for tokens in filter(None, sentences):
             entries = self._entries(tokens)
-            if len(entries) == 1 and entries[0].number is None and not entries[0].kind and not self._categories(tokens):
+            if len(entries) == 1 and entries[0].number is None and not entries[0].kind and not self._has_thing(tokens):
                 # A line with only a project or a date ("شقة التجمع:") describes the lines after it.
                 if entries[0].mentions or entries[0].dates:
                     header = entries
@@ -118,11 +121,33 @@ class RuleParser(EntryParser):
                 if any(t.role or t.type != "word" for t in part):
                     continue
                 rest = tuple(without_al(t.norm) for t in part[1:])
-                cat = next((self.keywords[k] for v in variants(part[0].norm) if (k := (without_al(v), *rest)) in self.keywords), None)
-                if cat:
+                found = next((self.keywords[k] for v in variants(part[0].norm) if (k := (without_al(v), *rest)) in self.keywords), None)
+                if found:
                     for t in part:
-                        t.role = f"cat:{cat}"
+                        t.role, t.item = f"cat:{found[0]}", found[1]
                     break
+
+    def _join_things(self, tokens):
+        """In "مصنعية السيراميك" or "تكسير السيراميك" the first word decides; words joined with و stay separate.
+
+        "خامات للنقاش" and "أسمنت لتركيب البورسلين" say what it is for: the kind comes from the first word, but two
+        different items stay two, and the engineer chooses.
+        """
+        head = None
+        for t in tokens:
+            if t.role.startswith("cat:"):
+                own = (t.role[4:], t.item)
+                if head is None or self._joined(t):
+                    head = own
+                    continue
+                purpose = t.norm.startswith("ل") and (without_al(t.norm),) not in self.keywords
+                if head[0]:
+                    t.role = "cat:"
+                if head[1] and not purpose:
+                    t.item = None
+                head = (head[0] or own[0], head[1] or own[1])
+            elif t.role or not {without_al(v) for v in variants(t.norm)} & LINKS or self._joined(t):
+                head = None
 
     # ------------------------------------------------------------ dates
     def _past(self, day, month=None, year=None):
@@ -255,7 +280,7 @@ class RuleParser(EntryParser):
         verbs = [i for i in gap if tokens[i].role in ("spent", "received", "took", "not_done")]
         if verbs:
             return verbs[0]
-        summary = [i for i in gap if tokens[i].norm.removeprefix("و") in NOT_AN_ENTRY]
+        summary = [i for i in gap if self._is_summary(tokens, i)]
         if summary:  # "... المجموع 4700" is not one more expense
             return summary[0]
         if right.joined:
@@ -275,7 +300,8 @@ class RuleParser(EntryParser):
         self._label_keywords(tokens)
         for i, t in enumerate(tokens):  # a trade that is really part of a project's name keeps the name
             if t.role.startswith("cat:") and i and self.names.place_of(tokens[i - 1]) and self.names.is_name(t):
-                t.role = ""
+                t.role, t.item = "", None
+        self._join_things(tokens)
         numbers = self._numbers(tokens)
         self._segment_start, cuts = 0, [0]
         for left, right in zip(numbers, numbers[1:]):
@@ -287,7 +313,7 @@ class RuleParser(EntryParser):
             b, n = (cuts[k + 1] if k + 1 < len(cuts) else len(tokens)), numbers[k] if numbers else None
             verbs = [i for i in range(a, b) if tokens[i].role in ("spent", "received")]
             extra = [v for v in verbs[1:] if n and v > n.start]
-            lone = next((v for v in verbs[1:] if n and v <= n.start and self._categories(tokens[a:v]) and self._categories(tokens[v:b])), None)
+            lone = next((v for v in verbs[1:] if n and v <= n.start and self._has_thing(tokens[a:v]) and self._has_thing(tokens[v:b])), None)
             if lone:
                 spans.append((a, lone, None))
                 a = lone
@@ -304,7 +330,10 @@ class RuleParser(EntryParser):
         return entries
 
     def _categories(self, tokens):
-        return {t.role[4:] for t in tokens if t.role.startswith("cat:")}
+        return {t.role[4:] for t in tokens if t.role.startswith("cat:")} - {""}
+
+    def _has_thing(self, tokens):
+        return any(t.role.startswith("cat:") for t in tokens)
 
     # ------------------------------------------------------------ expense or payment
     def _set_kind(self, e, previous):
@@ -315,7 +344,7 @@ class RuleParser(EntryParser):
         elif "received" in roles and "spent" not in roles:
             e.kind = "payment"
         elif not e.own_verb:
-            e.kind = previous.kind if previous else ("expense" if self._categories(e.tokens) else "")
+            e.kind = previous.kind if previous else ("expense" if self._has_thing(e.tokens) else "")
         if not e.own_verb and previous and "kind" in previous.issues:
             e.kind = ""
 
@@ -327,13 +356,20 @@ class RuleParser(EntryParser):
         # "مدام هالة دفعت": she paid, or I paid? Same spelling.
         if any(t.norm == "دفعت" and i and i - 1 in clients for i, t in enumerate(e.tokens)):
             e.kind, e.issues["kind"] = "", "مش واضح مين اللي دفع. اختار مصروف ولا دفعة."
-        if e.kind == "payment" and self._categories(e.tokens) and not clients and not e.mentions:
+        if e.kind == "payment" and self._has_thing(e.tokens) and not clients and not e.mentions:
             e.kind, e.issues["kind"] = "", "الجملة فيها استلام وفيها خامات أو شغل. اختار مصروف ولا دفعة."
         if "not_done" in roles:
             e.kind, e.issues["kind"] = "", "الجملة مش واضح إنها مصروف أو دفعة حصلت فعلًا. راجعها."
         n_at = next((i for i, t in enumerate(e.tokens) if t.role == "amount"), len(e.tokens))
-        if any(t.norm.removeprefix("و") in NOT_AN_ENTRY for t in e.tokens[max(0, n_at - 3):n_at]):
+        if any(self._is_summary(e.tokens, i) for i in range(max(0, n_at - 3), n_at)):
             e.kind, e.issues["kind"] = "", "الرقم ده ممكن يكون إجمالي أو باقي، مش حركة جديدة. راجعه أو استبعده."
+
+    @staticmethod
+    def _is_summary(tokens, i):
+        """"الباقي 20 ألف" is not an entry, but "باقي حساب النقاش" is a normal expense."""
+        word = tokens[i].norm.removeprefix("و")
+        settles = word == "باقي" and any(t.norm == "حساب" for t in tokens[i + 1:i + 3])
+        return word in NOT_AN_ENTRY and not settles
 
     # ------------------------------------------------------------ project
     def _phrase(self, tokens, i):
@@ -461,7 +497,12 @@ class RuleParser(EntryParser):
                 if len(cats) == 1:
                     d.category = cats.pop()
                 elif cats:
-                    d.issues["category"] = "الكلام فيه أكتر من تصنيف. اختار."
+                    d.issues["category"] = "الكلام فيه أكتر من نوع. اختار."
+                items = {t.item for t in e.tokens if t.item}
+                if len(items) == 1:
+                    d.item = items.pop()
+                elif items:
+                    d.issues["item"] = "الكلام فيه أكتر من بند. اختار."
             if d.kind != "expense":
                 types = {t.role[5:] for t in e.tokens if t.role.startswith("type:")}
                 if len(types) == 1:
@@ -473,6 +514,8 @@ class RuleParser(EntryParser):
                     d.issues.setdefault(name, NEEDED[name])
             if d.kind != "payment" and not d.category:
                 d.issues.setdefault("category", NEEDED["category"])
+            if d.kind != "payment" and not d.item:
+                d.issues.setdefault("item", NEEDED["item"])
             if d.kind != "expense" and not d.payment_type:
                 d.issues.setdefault("payment_type", NEEDED["payment_type"])
             drafts.append(d)
@@ -482,7 +525,8 @@ class RuleParser(EntryParser):
         """What is left after the amount, project, date and verbs: the item itself, in the engineer's words."""
         words = []
         for t in e.tokens:
-            if t.type in ("sep", "pct") or (t.role and not t.role.startswith("cat:") and t.role != "quantity"):
+            kept = t.role.startswith("cat:") or t.role == "quantity" or (t.role.startswith("type:") and e.kind == "expense")  # عربون الألوميتال
+            if t.type in ("sep", "pct") or (t.role and not kept):
                 continue
             words.append(t.text)
         while words and normalize(words[0]) in FILLER:

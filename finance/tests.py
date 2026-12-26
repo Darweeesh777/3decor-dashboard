@@ -74,7 +74,7 @@ class RecordingTests(DecorTestCase):
         self.login(self.engineer)
         stage = self.project_a.stages.first()
         self.client.post("/transactions/expense/new/", {
-            "exp-amount": "120000", "exp-project": self.project_a.pk, "exp-category": "materials", "exp-stage": stage.pk,
+            "exp-amount": "120000", "exp-project": self.project_a.pk, "exp-item": self.item().pk, "exp-category": "materials", "exp-stage": stage.pk,
             "exp-date": "2026-12-02", "exp-method": "cash", "exp-description": "طوب"})
         e = Expense.objects.get()
         self.assertEqual((e.amount, e.stage), (120000, stage))
@@ -83,7 +83,7 @@ class RecordingTests(DecorTestCase):
     def test_stage_from_another_project_is_rejected(self):
         self.login(self.engineer)
         r = self.client.post("/transactions/expense/new/", {
-            "exp-amount": "100", "exp-project": self.project_a.pk, "exp-category": "materials",
+            "exp-amount": "100", "exp-project": self.project_a.pk, "exp-item": self.item().pk, "exp-category": "materials",
             "exp-stage": self.project_b.stages.first().pk, "exp-date": "2026-12-02", "exp-method": "cash"})
         self.assertEqual(r.status_code, 200)
         self.assertFalse(Expense.objects.exists())

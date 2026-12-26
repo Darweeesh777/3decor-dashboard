@@ -1,14 +1,17 @@
 import uuid
 
 from django.contrib import messages
+from django.db import transaction
+from django.db.models import Count, Max, ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from accounts.decorators import engineer_required
 from projects.formatting import format_amount
 
-from .forms import KeywordForm
-from .models import CategoryKeyword, Expense
+from .forms import ItemForm, KeywordForm, PhraseForm
+from .models import CategoryKeyword, Expense, ExpenseItem, ItemPhrase
 from .quick_entry import MAX_DRAFTS, MAX_TEXT, QuickTextForm, bound_forms, forms_for, new_token, parse_text, save_drafts
 
 
@@ -57,24 +60,112 @@ def quick_confirm(request):
     return redirect("transactions")
 
 
+def _lists(item=None):
+    """Back to the lists page, with the panel that was just used left open."""
+    url = reverse("keywords")
+    return redirect(f"{url}?open={item.pk}#item-{item.pk}" if item else url)
+
+
+def _first_error(form):
+    return next(iter(form.errors.values()))[0]
+
+
 @engineer_required
 def keywords(request):
-    """The words quick entry uses to recognize a category. Adding an existing word changes its category."""
+    """The lists behind expenses: items, their suggested descriptions, and the words quick entry recognizes.
+
+    Adding a word that already exists changes its item and category.
+    """
     form = KeywordForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        word, key, category = form.cleaned_data["word"], form.key, form.cleaned_data["category"]
-        CategoryKeyword.objects.update_or_create(key=key, defaults={"word": word, "category": category})
-        messages.success(request, f"تم: {word} = {Expense.Category(category).label}.")
-        return redirect("keywords")
-    words = list(CategoryKeyword.objects.all())
-    groups = [(label, [w for w in words if w.category == value]) for value, label in Expense.Category.choices]
-    return render(request, "finance/keywords.html", {"form": form, "groups": groups})
+        d = form.cleaned_data
+        CategoryKeyword.objects.update_or_create(key=form.key, defaults={k: d[k] for k in ("word", "item", "category")})
+        meaning = " · ".join(filter(None, [d["item"] and d["item"].name, d["category"] and Expense.Category(d["category"]).label]))
+        messages.success(request, f"تم: {d['word']} = {meaning}.")
+        return _lists(d["item"])
+    opened = request.POST.get("item") or request.GET.get("open", "")
+    return render(request, "finance/keywords.html", {
+        "items": ExpenseItem.objects.annotate(used=Count("expenses")).prefetch_related("phrases", "keywords"),
+        "general_phrases": ItemPhrase.objects.filter(item=None),
+        "general_words": CategoryKeyword.objects.filter(item=None),
+        "categories": Expense.Category.choices,
+        "error": _first_error(form) if form.is_bound and form.errors else "",
+        "opened": int(opened) if opened.isdigit() else 0,
+    })
 
 
 @engineer_required
 @require_POST
 def keyword_delete(request, pk):
-    word = get_object_or_404(CategoryKeyword, pk=pk)
+    word = get_object_or_404(CategoryKeyword.objects.select_related("item"), pk=pk)
     word.delete()
     messages.success(request, f"تم حذف «{word.word}».")
-    return redirect("keywords")
+    return _lists(word.item)
+
+
+@engineer_required
+@require_POST
+def item_add(request):
+    form = ItemForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, _first_error(form))
+        return _lists()
+    last = ExpenseItem.objects.exclude(order=ExpenseItem.LAST).aggregate(m=Max("order"))["m"] or 0
+    form.instance.order = min(last + 1, ExpenseItem.LAST - 1)
+    item = form.save()
+    messages.success(request, f"تمت إضافة بند «{item.name}».")
+    return _lists(item)
+
+
+@engineer_required
+@require_POST
+def item_rename(request, pk):
+    item = get_object_or_404(ExpenseItem, pk=pk)
+    form = ItemForm(request.POST, instance=item)
+    if form.is_valid():
+        form.save()
+        messages.success(request, f"اسم البند بقى «{item.name}».")
+    else:
+        messages.error(request, _first_error(form))
+    return _lists(item)
+
+
+@engineer_required
+@require_POST
+def item_delete(request, pk):
+    """Only an item with no expenses can go. Its words keep their category, if they have one."""
+    item = get_object_or_404(ExpenseItem, pk=pk)
+    try:
+        with transaction.atomic():
+            item.keywords.filter(category="").delete()
+            item.delete()
+    except ProtectedError:
+        messages.error(request, f"«{item.name}» عليه مصروفات مسجلة، فماينفعش يتحذف. تقدر تغيّر اسمه.")
+        return _lists(item)
+    messages.success(request, f"تم حذف بند «{item.name}».")
+    return _lists()
+
+
+@engineer_required
+@require_POST
+def phrase_add(request):
+    form = PhraseForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, _first_error(form))
+        return _lists()
+    d = form.cleaned_data
+    if ItemPhrase.objects.filter(item=d["item"], text=d["text"]).exists():
+        messages.info(request, f"«{d['text']}» موجود بالفعل.")
+    else:
+        form.save()
+        messages.success(request, f"تمت إضافة «{d['text']}».")
+    return _lists(d["item"])
+
+
+@engineer_required
+@require_POST
+def phrase_delete(request, pk):
+    phrase = get_object_or_404(ItemPhrase.objects.select_related("item"), pk=pk)
+    phrase.delete()
+    messages.success(request, f"تم حذف «{phrase.text}».")
+    return _lists(phrase.item)

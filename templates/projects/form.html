@@ -21,6 +21,15 @@
           {% include "partials/field.html" with field=form.address cls="span" %}
           {% include "partials/field.html" with field=form.area %}
           {% include "partials/field.html" with field=form.contract_value %}
+          <div class="span fee">
+            {% include "partials/field.html" with field=form.fee_type %}
+            <div class="field{% if form.fee_percent.errors %} err{% endif %}" data-fee="percent">
+              <label for="{{ form.fee_percent.auto_id }}">{{ form.fee_percent.label }}</label>{{ form.fee_percent }}
+              {% for e in form.fee_percent.errors %}<span class="error">{{ e }}</span>{% endfor %}
+              <p class="help">بتتحسب لوحدها من مصروفات المشروع. ماتسجلهاش كمصروف كمان.</p></div>
+            <p class="help" data-fee="fixed">كل ما تاخد مبلغ، سجّله كمصروف عادي من بند «تصميم وإشراف».</p>
+            <p class="help">العميل مش بيشوف الاختيار ده.</p>
+          </div>
           {% include "partials/field.html" with field=form.start_date %}
           {% include "partials/field.html" with field=form.expected_end_date %}
           {% include "partials/field.html" with field=form.status %}

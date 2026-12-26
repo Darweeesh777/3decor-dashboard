@@ -5,7 +5,7 @@ from accounts.models import User
 from projects.fields import DateInput, MoneyField
 from projects.models import Project, Stage
 
-from .models import CompanySettings, Expense, Payment
+from .models import CompanySettings, Expense, ExpenseItem, ItemPhrase, Payment
 from .parsing.text import keyword_key
 
 RECEIPT_ACCEPT = "image/jpeg,image/png,image/webp,application/pdf"
@@ -40,11 +40,14 @@ class PaymentForm(TransactionForm):
 class ExpenseForm(TransactionForm):
     class Meta(TransactionForm.Meta):
         model = Expense
-        fields = ["amount", "project", "category", "stage", "date", "method", "description", "notes", "receipt"]
+        fields = ["amount", "project", "item", "category", "stage", "date", "method", "description", "notes", "receipt"]
         widgets = {**TransactionForm.Meta.widgets, "description": forms.TextInput(attrs={"placeholder": "مثال: خامات دهان"})}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["item"].empty_label = "اختر البند"
+        self.fields["item"].required = not self.instance.pk or bool(self.instance.item_id)  # old expenses may stay without one
+        self.fields["item"].error_messages["required"] = "اختر البند."
         self.fields["stage"].queryset = Stage.objects.select_related("project")
         self.fields["stage"].empty_label = "بدون مرحلة"
         self.fields["stage"].label_from_instance = lambda s: f"{s.project.name} — {s.name}"
@@ -73,9 +76,14 @@ CATEGORY_CHOICES = [("", "كل التصنيفات")] + \
     [(f"out:{v}", f"مصروف: {l}") for v, l in Expense.Category.choices]
 
 
+def item_choices():
+    return [("", "كل البنود"), ("none", "بدون بند")] + [(str(i.pk), i.name) for i in ExpenseItem.objects.all()]
+
+
 class TransactionFilterForm(forms.Form):
     project = forms.ModelChoiceField(label="المشروع", queryset=Project.objects.order_by("name"), required=False, empty_label="كل المشروعات")
     kind = forms.ChoiceField(label="النوع", choices=[("", "الكل"), ("in", "الدفعات"), ("out", "المصروفات")], required=False)
+    item = forms.ChoiceField(label="البند", choices=item_choices, required=False)
     category = forms.ChoiceField(label="التصنيف", choices=CATEGORY_CHOICES, required=False)
     date_from = forms.DateField(label="من", required=False, widget=DateInput())
     date_to = forms.DateField(label="إلى", required=False, widget=DateInput())
@@ -91,7 +99,8 @@ class ActivityFilterForm(forms.Form):
 
 class KeywordForm(forms.Form):
     word = forms.CharField(label="الكلمة", max_length=40, widget=forms.TextInput(attrs={"placeholder": "مثال: سباك", "autocomplete": "off"}))
-    category = forms.ChoiceField(label="التصنيف", choices=[("", "اختار")] + Expense.Category.choices)
+    item = forms.ModelChoiceField(label="البند", queryset=ExpenseItem.objects.all(), required=False, empty_label="أي بند")
+    category = forms.ChoiceField(label="النوع", choices=[("", "حسب الكلام")] + Expense.Category.choices, required=False)
 
     def clean_word(self):
         word = " ".join(self.cleaned_data["word"].split())
@@ -99,3 +108,21 @@ class KeywordForm(forms.Form):
         if len(self.key) < 2 or not all(part.isalpha() for part in self.key.split()):
             raise forms.ValidationError("اكتب كلمة من حروف بس.")
         return word
+
+    def clean(self):
+        data = super().clean()
+        if not self.errors and not data.get("item") and not data.get("category"):
+            raise forms.ValidationError("اختار البند أو النوع.")
+        return data
+
+
+class ItemForm(forms.ModelForm):
+    class Meta:
+        model = ExpenseItem
+        fields = ["name"]
+
+
+class PhraseForm(forms.ModelForm):
+    class Meta:
+        model = ItemPhrase
+        fields = ["item", "text"]

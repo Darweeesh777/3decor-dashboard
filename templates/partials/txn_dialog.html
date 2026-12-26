@@ -1,5 +1,6 @@
 {% comment %}Shared "record payment / expense" dialog for engineer pages (design: #dlg).{% endcomment %}
 {{ txn_data|json_script:"txn-data" }}
+{{ txn_phrases|json_script:"txn-phrases" }}
 <dialog id="txn" aria-labelledby="txn-title">
   <div style="display:grid;gap:16px">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
@@ -30,9 +31,10 @@
       {% csrf_token %}<input type="hidden" name="next" value="">
       <label>المبلغ بالجنيه{{ f.amount }}</label>
       <label>المشروع{{ f.project }}</label>
-      <div class="fg"><label>التصنيف{{ f.category }}</label><label>المرحلة{{ f.stage }}</label></div>
-      <div class="fg"><label>التاريخ{{ f.date }}</label><label>طريقة الدفع{{ f.method }}</label></div>
+      <div class="fg"><label>البند{{ f.item }}</label><label>النوع{{ f.category }}</label></div>
       <label>البيان <small>(اختياري)</small>{{ f.description }}</label>
+      <div class="fg"><label>التاريخ{{ f.date }}</label><label>طريقة الدفع{{ f.method }}</label></div>
+      <label>المرحلة <small>(اختياري)</small>{{ f.stage }}</label>
       <details><summary class="mut" style="cursor:pointer;min-height:44px;display:flex;align-items:center">ملاحظات وإيصال</summary>
         <div class="more" style="padding-top:8px"><label>ملاحظات{{ f.notes }}</label>
         <label class="drop"><span class="ic" aria-hidden="true">📎</span><span><b class="fname" data-empty="إرفاق إيصال">إرفاق إيصال</b><br><small>صورة أو PDF</small></span>{{ f.receipt }}</label></div>

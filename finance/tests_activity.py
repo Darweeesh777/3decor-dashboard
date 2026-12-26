@@ -20,7 +20,7 @@ class ActivityTestCase(DecorTestCase):
 
     def expense_data(self, **kw):
         return {f"exp-{k}": v for k, v in {
-            "amount": "3,500", "project": self.project_a.pk, "category": "materials", "date": "2026-12-20",
+            "amount": "3,500", "project": self.project_a.pk, "item": self.item().pk, "category": "materials", "date": "2026-12-20",
             "method": "cash", "description": "أسمنت ورمل", "notes": "", **kw}.items()}
 
     def add_expense(self, **kw):

@@ -40,7 +40,7 @@ def _next(request, fallback):
 def transactions(request):
     f = TransactionFilterForm(request.GET or None)
     pays = Payment.objects.select_related("project", "project__client")
-    exps = Expense.objects.select_related("project", "stage")
+    exps = Expense.objects.select_related("project", "item", "stage")
     kind = ""
     if f.is_valid():
         d = f.cleaned_data
@@ -54,12 +54,17 @@ def transactions(request):
         if d.get("q"):
             cond = Q(description__icontains=d["q"]) | Q(notes__icontains=d["q"])
             pays, exps = pays.filter(cond), exps.filter(cond)
+        if d.get("item"):
+            pays = pays.none()
+            exps = exps.filter(item=None) if d["item"] == "none" else exps.filter(item=d["item"])
         cat = d.get("category") or ""
         if cat.startswith("in:"):
             kind = "in"
             pays = pays.filter(payment_type=cat[3:])
+            exps = exps.none()
         elif cat.startswith("out:"):
             kind = "out"
+            pays = pays.none()
             exps = exps.filter(category=cat[4:])
     if kind == "in":
         exps = exps.none()

@@ -17,6 +17,7 @@ One feature at a time, with the owner's review after each:
 
 - [x] 1. Activity history
 - [x] 2. Quick entry by typing or phone dictation
+- [x] 2b. Expense items (بنود), suggested descriptions, and percentage or fixed fee per project (asked for by the owner)
 - [ ] 3. Receipt photos
 - [ ] 4. Client statement and payment receipts
 - [ ] 5. WhatsApp reminders
@@ -26,6 +27,18 @@ One feature at a time, with the owner's review after each:
 - [ ] Before removing demo data: show the owner the list, take a backup and wait for approval
 
 ## Completed
+
+### 2026-12-26: Expense items and company fee (branch `feature/finance-phase-1`)
+
+- [x] 21 items (بنود) agreed with the owner; every new expense needs one, next to the existing type (materials, labor, transport, equipment, other). Older expenses stay without an item until one is chosen
+- [x] Suggested descriptions (البيان) that change with the item: tap to add, tap again to remove, or type freely
+- [x] Items, suggestions and quick entry words are edited at `/transactions/keywords/`; an item with expenses can be renamed but not deleted
+- [x] Quick entry fills the item too: "تحت حساب السباك 5000" is plumbing, labor. Two different items in one entry are left for the engineer to choose
+- [x] Project page: spending per item, split into materials and labor. Transactions page: filter by item, or by "بدون بند"
+- [x] Each project is paid by a profit percentage or a fixed amount. The choice is required for new projects and never shown to the client
+- [x] Migrations `finance.0004_expense_items` and `projects.0002_company_fee` only add tables, columns and words; every existing row was compared with the backup and is unchanged
+- [x] 19 new tests, 125 in total
+- [ ] Owner to confirm: the percentage is taken from expenses (current) or from the contract value
 
 ### 2026-12-26: Quick entry (branch `feature/finance-phase-1`)
 
@@ -78,6 +91,7 @@ One feature at a time, with the owner's review after each:
 
 | Date | Decision | Reason |
 |---|---|---|
+| 2026-12-26 | The company percentage is worked out from expenses, shown on the project page, never stored and never subtracted from the company cash balance | Totals always come from records; the owner has not yet confirmed the base |
 | 2026-12-26 | Quick entry leaves a date or payment method empty when the text does not mention it, with one-tap buttons for "today" and "cash" | Owner's rule: never guess |
 | 2026-12-26 | The parser is chosen by `QUICK_ENTRY_PARSER` behind the interface in `finance/parsing/base.py` | Another provider can be added without changing the pages |
 | 2026-12-26 | Payments and expenses are written only through `finance/activity.py` | One path guarantees that every change is logged, including later features such as quick entry |

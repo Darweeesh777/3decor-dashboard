@@ -169,6 +169,43 @@ if (dlg) {
   if (location.hash === '#add-in' || location.hash === '#add-out') open(location.hash.slice(5), '');
 }
 
+/* ---------- suggested descriptions (البيان): tap to add, tap again to remove ---------- */
+if ($('#txn-phrases')) {
+  const phrases = JSON.parse($('#txn-phrases').textContent);
+  $$('select[name$="-item"]').forEach(sel => {
+    const input = $(`input[name="${sel.name.replace(/item$/, 'description')}"]`);
+    if (!input) return;
+    const box = document.createElement('div');
+    box.className = 'chips'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'اقتراحات للبيان');
+    const field = input.closest('.field');
+    field ? field.append(box) : input.closest('label').after(box);
+    const parts = () => input.value.split('+').map(s => s.trim()).filter(Boolean);
+    const mark = () => { const on = parts(); $$('button', box).forEach(b => b.setAttribute('aria-pressed', on.includes(b.textContent))); };
+    const fill = () => {
+      box.innerHTML = [...(phrases[sel.value] || []), ...(phrases.all || [])].map(t => `<button type="button">${esc(t)}</button>`).join('');
+      mark();
+    };
+    box.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      const on = parts(), t = b.textContent;
+      const next = (on.includes(t) ? on.filter(x => x !== t) : [...on, t]).join(' + ');
+      if (next.length <= (input.maxLength > 0 ? input.maxLength : 200)) input.value = next;
+      mark();
+    });
+    sel.addEventListener('change', fill); input.addEventListener('input', mark);
+    sel.form.addEventListener('reset', () => setTimeout(fill));
+    fill();
+  });
+}
+
+/* ---------- project form: percentage or fixed fee ---------- */
+const feeRadios = $$('input[name="fee_type"]');
+if (feeRadios.length) {
+  const sync = () => { const v = $('input[name="fee_type"]:checked')?.value; $$('[data-fee]').forEach(el => el.hidden = el.dataset.fee !== v); };
+  feeRadios.forEach(r => r.addEventListener('change', sync)); sync();
+}
+
 /* ---------- show / hide password ---------- */
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-pw]');
@@ -287,7 +324,8 @@ if (drafts) {
     let missing = false;
     $$('[data-draft]', drafts).forEach(card => {
       const kind = input(card, 'kind').value, off = $('.skip input', card).checked;
-      cell(card, 'category').hidden = kind === 'payment';
+      cell(card, 'item').hidden = cell(card, 'category').hidden = kind === 'payment';
+      const chips = $('.chips', card); if (chips) chips.hidden = kind === 'payment';
       cell(card, 'payment_type').hidden = kind === 'expense';
       card.classList.toggle('off', off);
       if (!off && (!input(card, 'date').value || !input(card, 'method').value)) missing = true;
