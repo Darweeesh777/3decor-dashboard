@@ -8,8 +8,8 @@
       <div class="co">
         <div class="ph"><a class="link" href="{% url 'project_list' %}">كل المشروعات</a><span>·</span><span>{{ project.code }}</span><span>{{ project|status_badge }}</span></div>
         <h1 style="font-size:clamp(36px,3.6vw,50px);line-height:1.3;font-weight:700">{{ project.name }}</h1>
-        <p class="lab">{{ project.area|area }}{% if project.expected_end_date %}، التسليم {{ project.expected_end_date|ardate }}{% endif %}</p>
-        <p class="lab">العميل: <a href="{% url 'client_detail' project.client.pk %}" style="color:#fff">{{ project.client.display_name }}</a> · {{ project.address }}</p>
+        <p class="lab">{{ project.area|area }}{% if project.expected_end_date %}{% if project.area %}، {% endif %}التسليم {{ project.expected_end_date|ardate }}{% endif %}</p>
+        <p class="lab">العميل: <a href="{% url 'client_detail' project.client.pk %}" style="color:#fff">{{ project.client.display_name }}</a>{% if project.address %} · {{ project.address }}{% endif %}</p>
       </div>
       <div class="pick">
         <div class="f" style="font-size:72px">{{ project.progress|pct }}</div>
@@ -105,9 +105,9 @@
         <div><div class="k">الحالة</div><div class="v">{{ project|status_badge }}</div></div>
         <div><div class="k">تاريخ البدء</div><div class="v">{{ project.start_date|ardate }}</div></div>
         <div><div class="k">التسليم المتوقع</div><div class="v">{{ project.expected_end_date|ardate }}</div></div>
-        <div><div class="k">المساحة</div><div class="v">{{ project.area|area }}</div></div>
-        {% if project.contract_value %}<div><div class="k">سعر المتر</div><div class="v">{% widthratio project.contract_value project.area 1 as per_m %}{{ per_m|money }} ج.م</div></div>{% else %}<div><div class="k">قيمة التعاقد</div><div class="v"><span class="mut">غير محددة</span></div></div>{% endif %}
-        <div class="wide"><div class="k">العنوان</div><div class="v">{{ project.address }}</div></div>
+        <div><div class="k">المساحة</div><div class="v">{{ project.area|area|default:"لم تُحدد" }}</div></div>
+        {% if project.contract_value and project.area %}<div><div class="k">سعر المتر</div><div class="v">{% widthratio project.contract_value project.area 1 as per_m %}{{ per_m|money }} ج.م</div></div>{% else %}<div><div class="k">قيمة التعاقد</div><div class="v"><span class="mut">غير محددة</span></div></div>{% endif %}
+        <div class="wide"><div class="k">العنوان</div><div class="v">{{ project.address|default:"لم يُحدد" }}</div></div>
         {% if project.notes %}<div class="wide"><div class="k">ملاحظات</div><div class="v" style="font-weight:400;white-space:pre-line">{{ project.notes }}</div></div>{% endif %}
         <div><div class="k">أُنشئ</div><div class="v">{{ project.created_at|ardate }}</div></div>
         <div><div class="k">آخر تحديث</div><div class="v">{{ project.updated_at|ardate }}</div></div>

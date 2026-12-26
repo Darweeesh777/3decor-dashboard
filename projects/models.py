@@ -48,8 +48,8 @@ class Project(models.Model):
         settings.AUTH_USER_MODEL, verbose_name="العميل", on_delete=models.PROTECT,
         related_name="projects", limit_choices_to={"role": "client"},
     )
-    address = models.CharField("العنوان", max_length=255)
-    area = models.DecimalField("المساحة (م²)", max_digits=8, decimal_places=1, validators=[MinValueValidator(Decimal("1"))])
+    address = models.CharField("العنوان", max_length=255, blank=True)
+    area = models.DecimalField("المساحة (م²)", max_digits=8, decimal_places=1, null=True, blank=True, validators=[MinValueValidator(Decimal("1"))])
     # Optional: some projects have no agreed total. Then nothing is "remaining" and stages get no budget.
     contract_value = models.DecimalField("قيمة التعاقد", max_digits=14, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal("1"))])
     # How the company is paid. Internal: never shown to the client. Empty on projects created before the choice existed.

@@ -47,7 +47,7 @@
           <div class="media" style="background-image:url('{% if p.cover_image %}{{ p.cover_image.url }}{% else %}{% static 'img/demo/model-done.webp' %}{% endif %}'){% if not p.cover_image %};background-size:contain{% endif %}">{{ p|status_badge }}</div>
           <div class="body">
             <h3>{{ p.name }}</h3>
-            <div class="meta"><span>{{ p.client.display_name }}</span><span>·</span><span>{{ p.area|area }}</span><span>·</span><span>{{ p.address }}</span></div>
+            <div class="meta"><span>{{ p.client.display_name }}</span>{% if p.area %}<span>·</span><span>{{ p.area|area }}</span>{% endif %}{% if p.address %}<span>·</span><span>{{ p.address }}</span>{% endif %}</div>
             <div><div style="display:flex;justify-content:space-between;font-size:14px;color:var(--mut);margin-bottom:6px"><span>نسبة التنفيذ</span><span>{{ p.progress|pct }}</span></div><div class="mini"><i style="width:{{ p.progress }}%"></i></div></div>
             <div class="foot">
               {% if p.contract_value %}<div><small>قيمة التعاقد</small><span class="f">{{ p.contract_value|money }}</span></div>{% else %}<div><small>محصّل</small><span class="f">{{ p.collected|money }}</span></div>{% endif %}

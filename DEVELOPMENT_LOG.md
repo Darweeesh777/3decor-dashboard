@@ -31,6 +31,12 @@ One feature at a time, with the owner's review after each:
 
 ## Completed
 
+### 2026-12-26: Optional area and address (branch `feature/finance-phase-1`)
+
+- [x] A project can be saved without an area or an address; screens leave them out instead of showing a guess (migration projects 0007)
+- [x] The owner's real projects were entered in the local database from Excel files after a backup, and totals match the files. Their data is not in this repository
+- [x] 1 new test, 173 in total
+
 ### 2026-12-26: Stage status decided by the engineer (branch `feature/finance-phase-1`)
 
 - [x] Each stage has three buttons on the project page: لسه، شغالين، خلصت. Several stages can be under way together, and the client sees exactly that state

@@ -27,7 +27,7 @@
   <div class="mon">
     <div>
       <h2>حسابك معنا</h2>
-      <p class="mut">{{ project.name }} · {{ project.area|area }} · {{ project|status_badge }}</p>
+      <p class="mut">{{ project.name }}{% if project.area %} · {{ project.area|area }}{% endif %} · {{ project|status_badge }}</p>
       {% if schedule %}<div class="seg" role="img" aria-label="{% if s.contract %}دفعت {{ s.paid_pct|stringformat:".0f" }}% من قيمة التعاقد{% else %}جدول الدفعات{% endif %}">{% for r in schedule %}<i class="{% if r.state == 'paid' %}p{% elif r.state == 'late' %}l{% elif r.state == 'next' %}x{% endif %}" style="flex:{{ r.inst.amount|num|cut:',' }}" title="{{ r.inst.label }}"></i>{% endfor %}</div>
       {% elif s.contract %}<div class="seg" role="img" aria-label="دفعت {{ s.paid_pct|stringformat:".0f" }}% من قيمة التعاقد"><i class="p" style="flex:{{ s.paid_pct|stringformat:".0f" }}"></i><i style="flex:{{ 100|minus:s.paid_pct|stringformat:".0f" }}"></i></div>{% endif %}
       <div class="trio" style="justify-content:space-between;color:var(--mut)">
@@ -90,8 +90,8 @@
       {% for st in stages %}<li><b>{{ st.name }}</b><span>{% if st.status == 'done' %}اكتملت{% elif st.status == 'doing' %}<b class="late">جارية</b>{% else %}لم تبدأ{% endif %}</span></li>{% endfor %}
     </ul>
     <div class="kv" style="margin-top:28px">
-      <div class="wide"><div class="k">العنوان</div><div class="v">{{ project.address }}</div></div>
-      <div><div class="k">المساحة</div><div class="v">{{ project.area|area }}</div></div>
+      {% if project.address %}<div class="wide"><div class="k">العنوان</div><div class="v">{{ project.address }}</div></div>{% endif %}
+      {% if project.area %}<div><div class="k">المساحة</div><div class="v">{{ project.area|area }}</div></div>{% endif %}
       <div><div class="k">بدء التنفيذ</div><div class="v">{{ project.start_date|ardate }}</div></div>
     </div>
   </div>

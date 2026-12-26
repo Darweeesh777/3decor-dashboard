@@ -49,6 +49,19 @@ class ProjectCreationTests(DecorTestCase):
         self.client.post("/projects/new/", self.form(client_mode="existing", existing_client=self.client_a.pk))
         self.assertEqual(Project.objects.get(name="شقة القاهرة الجديدة").client, self.client_a)
 
+    def test_area_and_address_are_optional(self):
+        self.login(self.engineer)
+        self.client.post("/projects/new/", self.form(area="", address="", client_mode="existing", existing_client=self.client_b.pk))
+        p = Project.objects.get(name="شقة القاهرة الجديدة")
+        self.assertEqual((p.area, p.address), (None, ""))
+        self.assertContains(self.client.get(p.get_absolute_url()), "لم تُحدد")
+        for url in ("/projects/", "/dashboard/", f"/projects/{p.pk}/edit/"):
+            self.assertEqual(self.client.get(url).status_code, 200)
+        self.login(self.client_b)
+        r = self.client.get(f"/me/?p={p.pk}")
+        self.assertNotContains(r, "None")
+        self.assertNotContains(r, "المساحة")
+
     def test_contract_value_is_optional(self):
         self.login(self.engineer)
         self.client.post("/projects/new/", self.form(contract_value="", client_mode="existing", existing_client=self.client_b.pk))

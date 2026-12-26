@@ -58,6 +58,8 @@ def bdi(v):
 
 @register.filter
 def area(v):
+    if v is None:
+        return ""
     v = _num(v)
     s = f"{v:,.0f}" if v == v.to_integral_value() else f"{v:,.1f}"
     return format_html('<bdi dir="ltr">{}</bdi> م²', s)
