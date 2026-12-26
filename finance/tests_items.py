@@ -217,6 +217,16 @@ class FeeTests(ItemTestCase):
         r = self.client.post("/projects/new/", {"name": "شقة"})
         self.assertIn("fee_type", r.context["form"].errors)
 
+    def test_balance_after_fee_is_in_the_project_header(self):
+        self.login(self.engineer)
+        url = self.project_a.get_absolute_url()
+        self.set_fee("fixed")
+        self.assertNotContains(self.client.get(url), "الباقي بعد الإشراف")
+        self.set_fee("percent", Decimal("15"))
+        self.assertContains(self.client.get(url), "الباقي بعد الإشراف", count=1)
+        self.login(self.client_a)
+        self.assertNotContains(self.client.get("/me/"), "الإشراف")
+
     def test_client_sees_neither_fee_nor_items(self):
         self.set_fee("percent", Decimal("12.34"))
         self.spend(self.project_a, 777, item=self.item("رخام"))

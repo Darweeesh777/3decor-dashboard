@@ -31,6 +31,11 @@ One feature at a time, with the owner's review after each:
 
 ## Completed
 
+### 2026-12-26: Balance after the supervision percentage (branch `feature/finance-phase-1`)
+
+- [x] For a project with a percentage, the project header shows what is left after it, next to the net cash figure; clients do not see it
+- [x] 1 new test, 174 in total
+
 ### 2026-12-26: Optional area and address (branch `feature/finance-phase-1`)
 
 - [x] A project can be saved without an area or an address; screens leave them out instead of showing a guess (migration projects 0007)

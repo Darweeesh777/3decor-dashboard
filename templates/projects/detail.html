@@ -20,6 +20,7 @@
           <div class="lab">مصروف<span class="f" style="color:#fff">{{ s.spent|money }}</span></div>
           {% if s.contract %}<div class="lab">المتبقي على العميل<span class="f" style="color:#fff">{{ s.remaining|money }}</span></div>{% endif %}
           <div class="lab">صافي حركة النقد<span class="f {% if s.net < 0 %}neg{% endif %}" {% if s.net >= 0 %}style="color:#fff"{% endif %}>{{ s.net|signed }}</span></div>
+          {% if fee.type == "percent" %}<div class="lab">الباقي بعد الإشراف {{ fee.percent|num }}٪<span class="f {% if fee.net < 0 %}neg{% endif %}" {% if fee.net >= 0 %}style="color:#fff"{% endif %}>{{ fee.net|signed }}</span></div>{% endif %}
         </div>
         <div class="acts">
           <button class="btn pri" type="button" data-add="out" data-p="{{ project.pk }}">سجّل مصروفًا</button>
