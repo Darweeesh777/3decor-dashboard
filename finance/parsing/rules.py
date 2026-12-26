@@ -395,8 +395,8 @@ class RuleParser(EntryParser):
                     paid = end < len(tokens) and tokens[end].role == "client_paid"
                     for size in range(len(phrase), 0 if paid else 1, -1):
                         m = self.names.by_phrase(phrase[:size], clients_only=True)
-                        if m.ids and not m.unknown and phrase[0] is t:
-                            mention, role, i = m, "client", start + size
+                        if m.ids and phrase[0] is t:
+                            mention, role, i = m, "project" if m.unknown else "client", start + size
                             break
             if mention:
                 e.mentions.append(mention)
@@ -439,7 +439,7 @@ class RuleParser(EntryParser):
                     d.issues["project"] = "مش واضح المبلغ ده على أنهي مشروع. اختار."
                 elif m.unknown and m.unknown != "?":
                     d.issues["project"] = f"«{m.unknown}» مش موجود في المشروعات أو العملاء. اختار المشروع." if not d.project_options \
-                        else f"«{m.unknown}» مش مطابق لاسم أي مشروع. اختار الاسم القريب بس لو هو المقصود."
+                        else f"«{m.unknown}» مش مطابق بالظبط لاسم مشروع أو عميل. اختار الاسم القريب بس لو هو المقصود."
                 else:
                     d.issues["project"] = "فيه أكتر من مشروع ممكن. اختار."
 

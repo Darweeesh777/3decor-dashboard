@@ -163,6 +163,17 @@ class ProjectChoiceTests(SimpleTestCase):
         d, = parse("صرفت 500 نقل لشقة الشيخ زايد")  # it is a duplex
         self.assertEqual((d.project, d.project_options), (None, [ZAYED]))
 
+    def test_client_saved_in_english_letters(self):
+        projects = PROJECTS + [ProjectName(5, "فيلا الرحاب", "Ahmed Hassan"), ProjectName(6, "شقة الشروق", "Sherif Khaled")]
+        for text in ("استلمت 5000 من احمد حسن", "استلمت 5000 من أستاذ أحمد حسن", "صرفت 5000 نقل لشقة احمد حسن", "احمد حسن دفع 5000",
+                     "صرفت 5000 نقل لأحمد حسن"):
+            d, = parse(text, projects)
+            self.assertEqual((d.project, d.project_options, d.amount), (None, [5], 5000), text)  # offered, never chosen
+        self.assertEqual(parse("استلمت 5000 من شريف خالد", projects)[0].project_options, [6])
+        self.assertEqual(parse("استلمت 5000 من احمد سعيد", projects)[0].project_options, [])
+        self.assertEqual(parse("استلمت 5000 من Ahmed Hassan", projects)[0].project, 5)
+        self.assertEqual(parse("استلمت 5000 من أحمد سامي", projects)[0].project, HELIO)  # an exact Arabic name still wins
+
     def test_project_named_like_a_date(self):
         projects = PROJECTS + [ProjectName(5, "شقة 6 أكتوبر", "شريف وهبة")]
         d, = parse("صرفت 500 نقل لشقة ٦ اكتوبر امبارح", projects)

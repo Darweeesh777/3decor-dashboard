@@ -89,7 +89,7 @@ Client accounts are then created from the add-project page.
 .venv\Scripts\python manage.py test
 ```
 
-105 tests cover:
+106 tests cover:
 
 - sign-in and sign-out, and redirects by role
 - creating a project with an automatic client account, unique usernames and the one-time password

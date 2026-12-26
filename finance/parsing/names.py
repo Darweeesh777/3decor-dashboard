@@ -2,7 +2,7 @@
 an unknown name gives no project, and a name that fits several projects gives a list to choose from."""
 from dataclasses import dataclass, field
 
-from .text import normalize, one_edit_apart, variants, without_al
+from .text import normalize, one_edit_apart, same_sound, variants, without_al
 
 PLACE = {"شقه", "فيلا", "دوبلكس", "بنتهاوس", "مشروع", "شاليه", "عماره", "تاونهاوس", "ستوديو", "روف"}
 PLACE_IF_NAMED = {"مكتب", "محل", "عياده", "مطعم", "معرض"}  # also ordinary words: "من محل الحاج سيد"
@@ -19,6 +19,10 @@ class Mention:
 
     ids: set = field(default_factory=set)
     unknown: str = ""
+
+
+def _close(said, name):
+    return said == name or same_sound(said, name) or (len(name) > 4 and one_edit_apart(said, name))
 
 
 class NameIndex:
@@ -68,7 +72,7 @@ class NameIndex:
         text = " ".join(t.text for t in phrase)
         if not found:
             close = {p["id"] for p in self.projects
-                     if fits(p["client"] if clients_only else p["name"] | p["client"], lambda f, w: f == w or (len(w) > 4 and one_edit_apart(f, w)))}
+                     if fits(p["client"] if clients_only else p["name"] | p["client"], _close)}
             return Mention(close, text)
         if len(found) > 1 and place:
             said = {f for t in phrase for f in self._forms(t)}

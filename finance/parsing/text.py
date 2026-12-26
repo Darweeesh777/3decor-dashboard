@@ -32,6 +32,25 @@ def keyword_key(text):
     return " ".join(without_al(w) for w in normalize(text).split())
 
 
+_SOUNDS = str.maketrans({
+    **dict.fromkeys("اويعءaeiouyw", ""), **dict.fromkeys("حه", "h"), "خ": "x", "ش": "$", **dict.fromkeys("غجj", "g"), **dict.fromkeys("قكcq", "k"),
+    **dict.fromkeys("سص", "s"), **dict.fromkeys("تط", "t"), **dict.fromkeys("دض", "d"), **dict.fromkeys("ذزظ", "z"),
+    "ب": "b", "p": "b", "ر": "r", "ف": "f", "v": "f", "ل": "l", "م": "m", "ن": "n",
+})
+
+
+def _sound(word):
+    for pair, letter in (("sh", "$"), ("ch", "$"), ("kh", "x"), ("gh", "g"), ("th", "t"), ("ph", "f")):
+        word = word.replace(pair, letter)
+    word = re.sub(r"(?<=.)[hه]$", "", word)  # Hala / Halah / هاله
+    return re.sub(r"(.)\1+", r"\1", word.translate(_SOUNDS))
+
+
+def same_sound(a, b):
+    """The same name in the two alphabets: احمد / ahmed. Loose (حسن and حسين sound alike here), so only for suggestions."""
+    return a.isalpha() and b.isalpha() and a.isascii() != b.isascii() and _sound(a) == _sound(b) != ""
+
+
 def one_edit_apart(a, b):
     if a == b or abs(len(a) - len(b)) > 1:
         return False
