@@ -1,0 +1,3 @@
+{% if similar %}<div class="similar" role="alert"><b>ممكن يكون متسجل قبل كده</b>
+{% for e in similar %}<a href="{% url 'txn_detail' 'expense' e.pk %}" target="_blank" rel="noopener">{{ e.label }} · {{ e.amount|money }} ج.م · {{ e.date|ardate }}{% if e.created_by %} · سجّله {{ e.created_by.display_name }}{% endif %}</a>
+{% endfor %}<span>لو ده مصروف تاني فعلًا، دوس زرار التسجيل مرة كمان.</span></div>{% endif %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}مصروفات من غير إيصال{% endblock %}
+{% block header_class %}solid{% endblock %}
+{% block body %}
+<main class="page"><div class="wrap" style="max-width:900px">
+  <div class="crumb"><a href="{% url 'transactions' %}">الحركات المالية</a></div>
+  <div class="page-head"><div><h1>من غير إيصال</h1><p>{{ count }} مصروف، بإجمالي {{ total|money }} ج.م. دوس «صوّر» وهيترفع لوحده.</p></div></div>
+  <form method="get" class="panel form" style="padding:20px;margin-bottom:24px">
+    <label>{{ filter.project.label }}{{ filter.project }}</label>
+    <div class="form-actions"><button class="btn dk sm" type="submit">تطبيق</button></div>
+  </form>
+  {% if page.object_list %}
+  <ul class="bare">{% for t in page.object_list %}
+    <li><div><a href="{% url 'txn_detail' 'expense' t.pk %}"><b>{{ t.label }}</b></a><small>{{ t.project.name }} · {{ t.date|ardate }}</small></div>
+      <span class="f">{{ t.amount|money }}</span>
+      {% include "finance/_receipt_form.html" with kind="expense" next=request.get_full_path label="صوّر" cls="sec sm" %}</li>
+  {% endfor %}</ul>
+  {% if page.has_other_pages %}
+  <nav class="pager" aria-label="الصفحات">
+    {% if page.has_previous %}<a class="btn sec sm" href="{% qs page=page.previous_page_number %}">السابق</a>{% endif %}
+    <span class="mut">صفحة {{ page.number|bdi }} من {{ page.paginator.num_pages|bdi }}</span>
+    {% if page.has_next %}<a class="btn sec sm" href="{% qs page=page.next_page_number %}">التالي</a>{% endif %}
+  </nav>{% endif %}
+  {% else %}<div class="panel">{% include "partials/empty.html" with title="كل المصروفات ليها إيصال" text="أي مصروف جديد من غير إيصال هيظهر هنا." %}</div>{% endif %}
+</div></main>
+{% endblock %}

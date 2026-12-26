@@ -5,6 +5,7 @@ from django.core.paginator import Paginator
 from django.db.models import Q, Sum
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST, require_safe
 
@@ -13,9 +14,10 @@ from projects.formatting import format_amount
 from projects.models import Project
 
 from .activity import create_transaction, delete_transaction, update_transaction
-from .forms import ActivityFilterForm, ExpenseForm, PaymentForm, SettingsForm, TransactionFilterForm
+from .forms import (ActivityFilterForm, ExpenseForm, NoReceiptFilterForm, PaymentForm, ReceiptForm, SettingsForm, SimilarForm,
+                    TransactionFilterForm)
 from .models import ActivityLog, CompanySettings, Expense, Payment
-from .services import ZERO, company_summary
+from .services import ZERO, company_summary, similar_expenses, without_receipt
 
 KINDS = {
     "payment": {"model": Payment, "form": PaymentForm, "prefix": "pay", "title_new": "سجّل دفعة", "title": "دفعة واردة"},
@@ -76,7 +78,7 @@ def transactions(request):
     page = Paginator(rows, 30).get_page(request.GET.get("page"))
     return render(request, "finance/transactions.html", {
         "filter": f, "page": page, "total_in": total_in, "total_out": total_out, "net": total_in - total_out,
-        "count": len(rows), "summary": company_summary(), "filtered": bool(request.GET.dict().keys() - {"page"}),
+        "count": len(rows), "summary": company_summary(), "no_receipt": without_receipt().count(), "filtered": bool(request.GET.dict().keys() - {"page"}),
     })
 
 
@@ -112,6 +114,44 @@ def txn_edit(request, kind, pk):
         messages.success(request, "تم حفظ التعديل.")
         return redirect("txn_detail", kind=kind, pk=obj.pk)
     return render(request, "finance/txn_form.html", {"form": form, "kind": kind, "title": f"تعديل {cfg['title']}", "obj": obj})
+
+
+@engineer_required
+@require_POST
+def txn_receipt(request, kind, pk):
+    """Attach a photo to a saved transaction in one step, or replace the one it has."""
+    obj = get_object_or_404(_cfg(kind)["model"], pk=pk)
+    form = ReceiptForm(request.POST, request.FILES)
+    if form.is_valid():
+        obj.receipt = form.cleaned_data["receipt"]
+        update_transaction(obj, request.user)
+        messages.success(request, f"تم حفظ إيصال «{obj.label}» بقيمة {format_amount(obj.amount)} ج.م.")
+    else:
+        messages.error(request, form.errors["receipt"][0])
+    return redirect(_next(request, reverse("txn_detail", args=[kind, pk])))
+
+
+@engineer_required
+@require_safe
+def no_receipt(request):
+    """Expenses with no receipt photo, newest first, each with a button to take one."""
+    f = NoReceiptFilterForm(request.GET or None)
+    rows = without_receipt().select_related("project", "item")
+    if f.is_bound:
+        rows = rows.filter(project=f.cleaned_data["project"]) if f.is_valid() and f.cleaned_data["project"] else rows if f.is_valid() else rows.none()
+    page = Paginator(rows, 30).get_page(request.GET.get("page"))
+    return render(request, "finance/no_receipt.html", {"filter": f, "page": page, "count": page.paginator.count,
+                                                       "total": rows.aggregate(t=Sum("amount"))["t"] or ZERO})
+
+
+@engineer_required
+@require_safe
+def similar(request):
+    """The warning about a possible repeat, for the page to show before saving. Empty when there is none."""
+    f = SimilarForm(request.GET)
+    d = f.cleaned_data if f.is_valid() else None
+    rows = similar_expenses(d["project"], d["amount"], d["date"], d["exclude"]) if d else []
+    return render(request, "finance/_similar.html", {"similar": rows})
 
 
 @engineer_required

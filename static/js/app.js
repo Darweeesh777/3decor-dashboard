@@ -275,6 +275,87 @@ document.addEventListener('change', e => {
   }
 });
 
+/* ---------- receipt photos: made smaller on the phone before upload ---------- */
+async function shrink(file) {
+  if (!file.type.startsWith('image/')) return file;
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const k = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise(done => c.toBlob(done, 'image/jpeg', .8));
+    if (!blob || (k === 1 && blob.size >= file.size)) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+  } catch (_) { return file; /* the server checks it anyway */ } finally { URL.revokeObjectURL(url); }
+}
+const shrinking = new WeakMap(); // form → promise
+document.addEventListener('change', e => {
+  const i = e.target;
+  if (!i.matches?.('input[type=file][name$="receipt"]') || !i.files.length) return;
+  const f = i.form, label = $('.fname', i.closest('label')), chosen = i.files[0];
+  label.textContent = 'جارٍ التجهيز…';
+  const work = shrink(chosen).then(small => {
+    if (i.files[0] !== chosen) return;
+    if (small !== chosen) { const d = new DataTransfer(); d.items.add(small); i.files = d.files; }
+    label.textContent = `تم اختيار الإيصال (${Math.max(1, Math.round(small.size / 1024))} ك.ب)`;
+  });
+  const all = Promise.all([shrinking.get(f), work]).then(() => {
+    if (shrinking.get(f) === all) shrinking.delete(f);
+    if (f.matches('[data-auto]')) { label.textContent = 'جارٍ الرفع…'; f.submit(); }
+  });
+  shrinking.set(f, all);
+});
+
+/* ---------- warn about an expense that may already be recorded (same project, amount and date) ---------- */
+const guards = $$('[data-similar]').map(el => {
+  const scope = el.closest('[data-draft]') || el.closest('form');
+  const val = n => $(`[name$="-${n}"]`, scope)?.value || '';
+  const key = () => {
+    if ($('.skip input', scope)?.checked || ($('[name$="-kind"]', scope) && val('kind') !== 'expense')) return '';
+    const p = val('project'), a = toNum(val('amount')), d = val('date');
+    return p && a && d ? new URLSearchParams({ project: p, amount: a, date: d, exclude: el.dataset.exclude || '' }).toString() : '';
+  };
+  const ok = $('input', el), box = $('div', el);
+  const g = { el, form: el.closest('form'), last: key(), seen: 'told' in el.dataset, pending: null, found: () => !!box.firstElementChild };
+  g.check = () => {
+    const k = key();
+    if (k === g.last) return g.pending;
+    g.last = k; g.seen = false; box.innerHTML = ''; ok.value = '';
+    if (!k) return g.pending = null;
+    const mine = fetch('/transactions/similar/?' + k, { headers: { 'X-Requested-With': 'fetch' } })
+      .then(r => r.ok && !r.redirected ? r.text() : '').catch(() => '')
+      .then(html => {
+        if (g.last !== k) return;
+        box.innerHTML = html.trim(); ok.value = $$('a', box).map(a => a.pathname.match(/(\d+)\/$/)[1]).join(',');
+      }).finally(() => { if (g.pending === mine) g.pending = null; });
+    return g.pending = mine;
+  };
+  scope.addEventListener('change', g.check);
+  return g;
+});
+
+/* Before sending: finish the photo, and stop once on a missing field or a possible repeat. Staying on the page keeps the chosen photos. */
+document.addEventListener('submit', async e => {
+  const f = e.target, by = e.submitter, mine = guards.filter(g => g.form === f);
+  const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+  const empty = f.id === 'drafts' && $$('[data-draft]:not(.off) [data-cell].miss:not([hidden])', f).find(c => !$('select, input', c).value);
+  if (empty) { stop(); empty.scrollIntoView({ block: 'center' }); $('select, input', empty).focus({ preventScroll: true }); return; }
+  mine.forEach(g => g.check());
+  const warn = () => {
+    const open = mine.filter(g => g.found() && !g.seen);
+    open.forEach(g => { g.seen = true; });
+    open[0]?.el.scrollIntoView({ block: 'center' });
+    return open.length > 0;
+  };
+  if (shrinking.has(f) || mine.some(g => g.pending)) {
+    stop();
+    await shrinking.get(f); await Promise.all(mine.map(g => g.pending));
+    if (!warn()) f.requestSubmit(by);
+  } else if (warn()) stop();
+}, true);
+
 /* ---------- place a room label on the apartment model ---------- */
 document.addEventListener('click', e => {
   const m = e.target.closest('[data-place]');

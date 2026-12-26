@@ -14,9 +14,12 @@ urlpatterns = [
     path("transactions/items/<int:pk>/delete/", views_quick.item_delete, name="item_delete"),
     path("transactions/phrases/new/", views_quick.phrase_add, name="phrase_add"),
     path("transactions/phrases/<int:pk>/delete/", views_quick.phrase_delete, name="phrase_delete"),
+    path("transactions/no-receipt/", views.no_receipt, name="no_receipt"),
+    path("transactions/similar/", views.similar, name="similar"),
     path("transactions/settings/", views.finance_settings, name="finance_settings"),
     path("transactions/<str:kind>/new/", views.txn_new, name="txn_new"),
     path("transactions/<str:kind>/<int:pk>/", views.txn_detail, name="txn_detail"),
     path("transactions/<str:kind>/<int:pk>/edit/", views.txn_edit, name="txn_edit"),
+    path("transactions/<str:kind>/<int:pk>/receipt/", views.txn_receipt, name="txn_receipt"),
     path("transactions/<str:kind>/<int:pk>/delete/", views.txn_delete, name="txn_delete"),
 ]

@@ -11,7 +11,7 @@ from accounts.decorators import engineer_required
 from projects.formatting import format_amount
 
 from .forms import ItemForm, KeywordForm, PhraseForm
-from .models import CategoryKeyword, Expense, ExpenseItem, ItemPhrase
+from .models import CategoryKeyword, Expense, ExpenseItem, ItemPhrase, QuickEntrySubmission
 from .quick_entry import MAX_DRAFTS, MAX_TEXT, QuickTextForm, bound_forms, forms_for, new_token, parse_text, save_drafts
 
 
@@ -36,7 +36,7 @@ def quick_entry(request):
 @require_POST
 def quick_confirm(request):
     text = request.POST.get("text", "")[:MAX_TEXT]
-    cards = bound_forms(request.POST)
+    cards = bound_forms(request.POST, request.FILES)
     try:
         token = uuid.UUID(request.POST.get("token", ""))
     except ValueError:
@@ -44,9 +44,12 @@ def quick_confirm(request):
     if not token or not cards:
         messages.error(request, "الصفحة دي مش صالحة. اكتب المصروف من جديد.")
         return redirect("quick_entry")
+    if QuickEntrySubmission.objects.filter(token=token).exists():  # before the checks: its own records would look like repeats
+        messages.info(request, "الكلام ده اتسجل قبل كده، ومفيش حاجة اتسجلت تاني.")
+        return redirect("transactions")
     valid = [c.is_valid() for c in cards]  # check every card, not only up to the first mistake
     if not all(valid):
-        return render(request, "finance/quick.html", {"cards": cards, "token": token, "text": text, "has_errors": True,
+        return render(request, "finance/quick.html", {"cards": cards, "token": token, "text": text, "has_errors": True, "lost_files": bool(request.FILES),
                                                       "quick_form": QuickTextForm(initial={"text": text})})
     if all(c.cleaned_data.get("skip") for c in cards):
         messages.info(request, "كل الحركات مستبعدة، ومفيش حاجة اتسجلت.")

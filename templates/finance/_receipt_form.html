@@ -1,0 +1,4 @@
+{% comment %}One tap: take or choose a photo, it is made smaller and uploaded. t = transaction, kind, next, label.{% endcomment %}
+<form method="post" action="{% url 'txn_receipt' kind t.pk %}" enctype="multipart/form-data" data-auto>{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+<label class="btn {{ cls|default:'dk' }} shoot"><span class="fname" data-empty="{{ label }}">{{ label }}</span><input type="file" name="receipt" accept="image/jpeg,image/png,image/webp,application/pdf" aria-label="{{ label }}: {{ t.label }}"></label>
+<noscript><button class="btn sec sm" type="submit">رفع</button></noscript></form>

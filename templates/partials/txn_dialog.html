@@ -35,10 +35,12 @@
       <label>البيان <small>(اختياري)</small>{{ f.description }}</label>
       <div class="fg"><label>التاريخ{{ f.date }}</label><label>طريقة الدفع{{ f.method }}</label></div>
       <label>المرحلة <small>(اختياري)</small>{{ f.stage }}</label>
-      <details><summary class="mut" style="cursor:pointer;min-height:44px;display:flex;align-items:center">ملاحظات وإيصال</summary>
+      <label class="drop"><span class="ic" aria-hidden="true">📎</span><span><b class="fname" data-empty="صوّر الإيصال">صوّر الإيصال</b><br><small>اختياري، صورة أو PDF</small></span>{{ f.receipt }}</label>
+      <details><summary class="mut" style="cursor:pointer;min-height:44px;display:flex;align-items:center">ملاحظات</summary>
         <div class="more" style="padding-top:8px"><label>ملاحظات{{ f.notes }}</label>
-        <label class="drop"><span class="ic" aria-hidden="true">📎</span><span><b class="fname" data-empty="إرفاق إيصال">إرفاق إيصال</b><br><small>صورة أو PDF</small></span>{{ f.receipt }}</label></div>
+        </div>
       </details>
+      <div data-similar><input type="hidden" name="{{ f.prefix }}-similar_ok" value="{{ f.similar_ids }}"><div aria-live="polite">{% if f.similar %}{% include "finance/_similar.html" with similar=f.similar %}{% endif %}</div></div>
       <div class="aft"><span>رصيد المشروع بعدها</span><span class="f"></span></div>
       <div class="row"><button class="btn pri" type="submit" data-busy="جارٍ الحفظ">احفظ المصروف</button><button class="btn sec" type="button" data-close>إلغاء</button></div>
     </form>

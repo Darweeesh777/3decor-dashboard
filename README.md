@@ -18,6 +18,8 @@ A web platform for 3DECOR interior design and finishing: an Arabic (RTL) workspa
 - Quick entry: type or dictate one sentence, for example `صرفت 3500 جنيه أسمنت ورمل لشقة التجمع و1200 للسباك`, review the draft cards, then confirm. A date or payment method that is not mentioned becomes today and cash, and a payment with no type becomes an installment. Local rules, no AI service. The words that decide the category can be edited.
 - Items page: add, rename or delete items, suggested descriptions and quick entry words. The project page shows spending per item.
 - Company fee per project: a percentage worked out from the project's expenses, or a fixed amount that is recorded as ordinary expenses.
+- Receipt photos: take a photo while recording an expense, on each quick entry card, or later from the expense page or the "من غير إيصال" list. The phone makes the photo smaller before upload. Photos are private: a client cannot open an expense receipt.
+- Repeat warning: an expense with the same project, amount and date as a saved one is shown before saving; the engineer can still save it.
 - Activity history: a read-only page showing who added, edited or deleted a payment or expense, when, and the old and new values. Filter by project, user or date.
 - Opening balance for the company cash figure.
 
@@ -94,7 +96,7 @@ Client accounts are then created from the add-project page.
 .venv\Scripts\python manage.py test
 ```
 
-129 tests cover:
+141 tests cover:
 
 - sign-in and sign-out, and redirects by role
 - creating a project with an automatic client account, unique usernames and the one-time password

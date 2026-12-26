@@ -374,3 +374,10 @@ footer{background:var(--ink);color:var(--dm);padding:22px 0;font-size:15px}
 .item h3{font-size:16px;margin:18px 0 8px}
 .item .add{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.item .add input{flex:1 1 150px;min-width:0}.item .add select{flex:0 1 150px;min-width:0;width:auto}
 .words small{color:var(--mut);margin-inline-start:6px}
+
+/* receipts */
+.similar{background:#FFF3EE;border:1.5px solid var(--or);border-radius:var(--r);padding:12px 16px;display:grid;gap:6px;margin-top:12px;color:var(--ink)}
+.similar b{color:var(--late)}.similar a{min-height:32px}.draft .drop{margin-top:14px}
+.shoot{position:relative;cursor:pointer}.shoot input{position:absolute;opacity:0;width:1px;height:1px}.shoot:focus-within{outline:3px solid rgba(255,90,31,.45);outline-offset:2px}
+.bare{list-style:none;padding:0;margin:0}.bare li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.bare small{display:block;color:var(--mut)}

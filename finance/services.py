@@ -66,6 +66,16 @@ def company_fee(project, summary):
     return {"type": project.fee_type, "percent": project.fee_percent, "amount": amount, "net": summary["net"] - amount}
 
 
+def similar_expenses(project, amount, date, exclude=None):
+    """Expenses that may be the same one recorded twice: same project, amount and date."""
+    qs = Expense.objects.filter(project=project, amount=amount, date=date).select_related("project", "item", "created_by")
+    return list(qs.exclude(pk=exclude) if exclude else qs)
+
+
+def without_receipt():
+    return Expense.objects.filter(receipt="")
+
+
 def client_summary(project):
     """What a client may see: no expenses, no net, no internal costs."""
     s = project_summary(project)

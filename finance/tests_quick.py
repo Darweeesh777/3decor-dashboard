@@ -32,6 +32,7 @@ class QuickTestCase(DecorTestCase):
                 value = card[name].value()
                 if value not in (None, "", False):
                     data[f"{card.prefix}-{name}"] = value
+            data[f"{card.prefix}-similar_ok"] = card.similar_ids  # the page sends back the warnings it has shown
             data.setdefault(f"{card.prefix}-date", "2026-12-20")
             data.setdefault(f"{card.prefix}-method", "cash")
         return data | changes

@@ -35,7 +35,8 @@
       {% if t.receipt %}
         {% if t.receipt_is_pdf %}<a class="btn sec" href="{{ t.receipt.url }}" target="_blank" rel="noopener">فتح ملف PDF</a>
         {% else %}<button type="button" data-lb="{{ t.receipt.url }}" style="padding:0;width:100%"><img src="{{ t.receipt.url }}" alt="صورة الإيصال" style="border-radius:12px;width:100%"></button>{% endif %}
-      {% else %}<p class="mut">لم يُرفق إيصال. يمكنك إرفاقه من «تعديل».</p>{% endif %}
+      {% else %}<p class="mut">لم يُرفق إيصال.</p>{% endif %}
+      <div style="margin-top:12px">{% if t.receipt %}{% include "finance/_receipt_form.html" with next="" label="تغيير الإيصال" cls="sec sm" %}{% else %}{% include "finance/_receipt_form.html" with next="" label="صوّر الإيصال" %}{% endif %}</div>
     </aside>
   </div>
 </div></main>

@@ -9,7 +9,8 @@ from projects.fields import DateInput, MoneyField
 from projects.models import Project
 
 from .activity import create_transaction
-from .models import ActivityLog, CategoryKeyword, Expense, ExpenseItem, Method, Payment, QuickEntrySubmission
+from .forms import RECEIPT_ACCEPT, SimilarExpenseMixin
+from .models import ActivityLog, CategoryKeyword, Expense, ExpenseItem, Method, Payment, QuickEntrySubmission, validate_receipt
 from .parsing import ParseContext, ProjectName, get_parser
 from .parsing.base import NOT_MENTIONED
 
@@ -26,7 +27,7 @@ class QuickTextForm(forms.Form):
     )
 
 
-class DraftForm(forms.Form):
+class DraftForm(SimilarExpenseMixin, forms.Form):
     """One draft card. The same fields and limits as the ordinary payment and expense forms."""
 
     skip = forms.BooleanField(label="ماتسجلش دي", required=False)
@@ -40,12 +41,16 @@ class DraftForm(forms.Form):
     date = forms.DateField(label="التاريخ", widget=DateInput(), error_messages={"required": "اختار التاريخ."})
     method = forms.ChoiceField(label="طريقة الدفع", choices=BLANK + Method.choices, error_messages={"required": "اختار طريقة الدفع."})
     description = forms.CharField(label="البيان", required=False, max_length=200)
+    receipt = forms.FileField(label="الإيصال", required=False, validators=[validate_receipt],
+                              widget=forms.FileInput(attrs={"accept": RECEIPT_ACCEPT}))
     options = forms.CharField(required=False, widget=forms.HiddenInput())  # the projects the engineer has to choose from
 
     def __init__(self, *args, issues=None, **kwargs):
         super().__init__(*args, use_required_attribute=False, **kwargs)
         self.issues = issues or {}
         self.fields["project"].queryset = Project.objects.select_related("client").order_by("name")
+        if not self.is_bound and self.initial.get("kind") == "expense":
+            self.look_for_similar(*(self.initial.get(k) for k in ("project", "amount", "date")))
 
     def clean(self):
         data = super().clean()
@@ -56,6 +61,9 @@ class DraftForm(forms.Form):
             for name, message in (("item", "اختار البند."), ("category", "اختار النوع.")):
                 if not data.get(name) and name not in self.errors:
                     self.add_error(name, message)
+            self.look_for_similar(data.get("project"), data.get("amount"), data.get("date"))
+            if self.not_shown_yet():
+                self.add_error(None, "فيه مصروف شبهه متسجل قبل كده.")
         if data.get("kind") == "payment" and not data.get("payment_type"):
             self.add_error("payment_type", "اختار نوع الدفعة.")
         return data
@@ -73,7 +81,7 @@ class DraftForm(forms.Form):
 
     def build(self, source_text):
         d = self.cleaned_data
-        common = {k: d[k] for k in ("amount", "project", "date", "method", "description")} | {"source_text": source_text}
+        common = {k: d[k] for k in ("amount", "project", "date", "method", "description")} | {"source_text": source_text, "receipt": d["receipt"] or ""}
         if d["kind"] == "payment":
             return Payment(payment_type=d["payment_type"], **common)
         return Expense(item=d["item"], category=d["category"], **common)
@@ -105,10 +113,10 @@ def forms_for(drafts):
     return out
 
 
-def bound_forms(data):
+def bound_forms(data, files=None):
     count = data.get("count", "")
     count = int(count) if count.isdigit() else 0
-    return [DraftForm(data, prefix=f"d{i}") for i in range(min(count, MAX_DRAFTS))]
+    return [DraftForm(data, files, prefix=f"d{i}") for i in range(min(count, MAX_DRAFTS))]
 
 
 def new_token():

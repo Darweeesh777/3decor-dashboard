@@ -4,8 +4,10 @@ from pathlib import Path
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import UploadedFile
 from django.core.validators import MinValueValidator
 from django.db import models
+from PIL import Image
 
 from projects.models import MAX_UPLOAD_MB, Project, Stage
 
@@ -17,6 +19,24 @@ def validate_receipt(f):
         raise ValidationError("الإيصال يجب أن يكون صورة أو ملف PDF.")
     if f.size > MAX_UPLOAD_MB * 1024 * 1024:
         raise ValidationError(f"حجم الإيصال أكبر من {MAX_UPLOAD_MB} ميجابايت.")
+    new = f if isinstance(f, UploadedFile) else getattr(f, "_file", None)
+    if isinstance(new, UploadedFile) and not _is_what_it_says(new):
+        raise ValidationError("الملف مش صورة سليمة ولا PDF. جرّب صورة تانية.")
+
+
+def _is_what_it_says(f):
+    """The name ends in .jpg or .pdf; check that the content is really that."""
+    try:
+        f.seek(0)
+        if f.name.lower().endswith(".pdf"):
+            return b"%PDF" in f.read(1024)
+        with Image.open(f, formats=("JPEG", "PNG", "WEBP")) as im:
+            im.verify()
+        return True
+    except Exception:  # Pillow raises many kinds of errors for broken files
+        return False
+    finally:
+        f.seek(0)
 
 
 def receipt_upload(instance, filename):

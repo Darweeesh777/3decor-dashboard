@@ -18,7 +18,7 @@ One feature at a time, with the owner's review after each:
 - [x] 1. Activity history
 - [x] 2. Quick entry by typing or phone dictation
 - [x] 2b. Expense items (بنود), suggested descriptions, and percentage or fixed fee per project (asked for by the owner)
-- [ ] 3. Receipt photos
+- [x] 3. Receipt photos
 - [ ] 4. Client statement and payment receipts
 - [ ] 5. WhatsApp reminders
 - [ ] 6. Backup export
@@ -27,6 +27,17 @@ One feature at a time, with the owner's review after each:
 - [ ] Before removing demo data: show the owner the list, take a backup and wait for approval
 
 ## Completed
+
+### 2026-12-26: Receipt photos (branch `feature/finance-phase-1`)
+
+- [x] Take or choose a photo in the expense dialog, the expense form, each quick entry card, or for a saved expense in one tap
+- [x] The browser shrinks photos before upload (longest side 1800 px, JPEG); in Chrome an 8.7 MB test photo became 469 KB
+- [x] The server checks that a file really is an image or a PDF, not only its name
+- [x] Warning before saving an expense with the same project, amount and date; saving it anyway takes a second press
+- [x] `/transactions/no-receipt/` lists expenses with no receipt, by project, with a photo button on each
+- [x] Attaching a photo is in the activity history; clients cannot open expense receipts
+- [x] No database change; 12 new tests, 141 in total
+- [ ] Not tested on a real iPhone camera yet
 
 ### 2026-12-26: Optional contract value (branch `feature/finance-phase-1`)
 
@@ -44,7 +55,7 @@ One feature at a time, with the owner's review after each:
 - [x] Each project is paid by a profit percentage or a fixed amount. The choice is required for new projects and never shown to the client
 - [x] Migrations `finance.0004_expense_items` and `projects.0002_company_fee` only add tables, columns and words; every existing row was compared with the backup and is unchanged
 - [x] 19 new tests, 125 in total
-- [ ] Owner to confirm: the percentage is taken from expenses (current) or from the contract value
+- [x] The owner kept the percentage on expenses
 
 ### 2026-12-26: Quick entry (branch `feature/finance-phase-1`)
 
@@ -98,7 +109,7 @@ One feature at a time, with the owner's review after each:
 
 | Date | Decision | Reason |
 |---|---|---|
-| 2026-12-26 | The company percentage is worked out from expenses, shown on the project page, never stored and never subtracted from the company cash balance | Totals always come from records; the owner has not yet confirmed the base |
+| 2026-12-26 | The company percentage is worked out from expenses, shown on the project page, never stored and never subtracted from the company cash balance | Totals always come from records |
 | 2026-12-26 | Quick entry fills in today, cash and "installment" when the text does not mention a date, payment method or payment type. An unclear one ("last week", "visa") still stays empty | Owner's choice, replacing the earlier rule of leaving both empty; nothing is saved before review |
 | 2026-12-26 | The parser is chosen by `QUICK_ENTRY_PARSER` behind the interface in `finance/parsing/base.py` | Another provider can be added without changing the pages |
 | 2026-12-26 | Payments and expenses are written only through `finance/activity.py` | One path guarantees that every change is logged, including later features such as quick entry |

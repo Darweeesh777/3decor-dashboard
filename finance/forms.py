@@ -5,10 +5,32 @@ from accounts.models import User
 from projects.fields import DateInput, MoneyField
 from projects.models import Project, Stage
 
-from .models import CompanySettings, Expense, ExpenseItem, ItemPhrase, Payment
+from .models import CompanySettings, Expense, ExpenseItem, ItemPhrase, Payment, validate_receipt
 from .parsing.text import keyword_key
+from .services import similar_expenses
 
 RECEIPT_ACCEPT = "image/jpeg,image/png,image/webp,application/pdf"
+
+
+class SimilarExpenseMixin:
+    """Warns once about an expense with the same project, amount and date, then lets the engineer go on.
+
+    The page sends back, in `similar_ok`, the ids it has already shown. Anything not shown yet stops the save.
+    """
+
+    similar = ()
+
+    def look_for_similar(self, project, amount, date, exclude=None):
+        self.similar = similar_expenses(project, amount, date, exclude) if project and amount and date else []
+        return self.similar
+
+    def not_shown_yet(self):
+        shown = (self.data.get(self.add_prefix("similar_ok")) or "").split(",")
+        return any(str(e.pk) not in shown for e in self.similar)
+
+    @property
+    def similar_ids(self):
+        return ",".join(str(e.pk) for e in self.similar)
 
 
 class TransactionForm(forms.ModelForm):
@@ -37,7 +59,7 @@ class PaymentForm(TransactionForm):
         fields = ["amount", "project", "payment_type", "date", "method", "description", "notes", "receipt"]
 
 
-class ExpenseForm(TransactionForm):
+class ExpenseForm(SimilarExpenseMixin, TransactionForm):
     class Meta(TransactionForm.Meta):
         model = Expense
         fields = ["amount", "project", "item", "category", "stage", "date", "method", "description", "notes", "receipt"]
@@ -57,7 +79,26 @@ class ExpenseForm(TransactionForm):
         stage, project = data.get("stage"), data.get("project")
         if stage and project and stage.project_id != project.pk:
             self.add_error("stage", "المرحلة لا تتبع هذا المشروع.")
+        if not self.instance.pk or {"project", "amount", "date"} & set(self.changed_data):
+            self.look_for_similar(project, data.get("amount"), data.get("date"), self.instance.pk)
+            if self.not_shown_yet():
+                self.add_error(None, "فيه مصروف شبهه متسجل قبل كده.")
         return data
+
+
+class ReceiptForm(forms.Form):
+    receipt = forms.FileField(validators=[validate_receipt], error_messages={"required": "اختار صورة الإيصال."})
+
+
+class SimilarForm(forms.Form):
+    project = forms.ModelChoiceField(queryset=Project.objects.all())
+    amount = MoneyField()
+    date = forms.DateField()
+    exclude = forms.IntegerField(required=False)
+
+
+class NoReceiptFilterForm(forms.Form):
+    project = forms.ModelChoiceField(label="المشروع", queryset=Project.objects.order_by("name"), required=False, empty_label="كل المشروعات")
 
 
 class SettingsForm(forms.ModelForm):

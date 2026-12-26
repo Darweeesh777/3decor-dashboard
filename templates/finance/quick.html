@@ -7,9 +7,9 @@
   {% if cards %}
   <div class="page-head"><div><h1>راجع قبل التسجيل</h1><p>مفيش حاجة اتسجلت لسه. الخانات البرتقالي ناقصة أو مش واضحة. لو ما ذكرتش التاريخ أو طريقة الدفع، بنكتب النهارده ونقدي، والدفعة من غير نوع بنكتبها قسط.</p></div></div>
   <blockquote class="said">{{ text }}</blockquote>
-  <form method="post" action="{% url 'quick_confirm' %}" id="drafts" novalidate>
+  <form method="post" action="{% url 'quick_confirm' %}" id="drafts" enctype="multipart/form-data" novalidate>
     {% csrf_token %}<input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="count" value="{{ cards|length }}"><input type="hidden" name="text" value="{{ text }}">
-    {% if has_errors %}<div class="errors" role="alert">لسه فيه خانات ناقصة، ومفيش حاجة اتسجلت. كمّل الخانات البرتقالي.</div>{% endif %}
+    {% if has_errors %}<div class="errors" role="alert">لسه فيه خانات ناقصة، ومفيش حاجة اتسجلت. كمّل الخانات البرتقالي وراجع التحذيرات.{% if lost_files %} اختار صور الإيصالات تاني.{% endif %}</div>{% endif %}
     <div class="fill" hidden><span>املأ الناقص في كل الكروت:</span>
       <button type="button" class="btn sec sm" data-fill="date" data-value="{% now 'Y-m-d' %}">التاريخ النهارده</button>
       <button type="button" class="btn sec sm" data-fill="method" data-value="cash">الدفع نقدي</button></div>
@@ -28,6 +28,9 @@
         </div>
       {% endfor %}
       </div>
+      <label class="drop"><span class="ic" aria-hidden="true">📎</span><span><b class="fname" data-empty="صوّر الإيصال">صوّر الإيصال</b><br><small>اختياري، صورة أو PDF</small></span>{{ card.receipt }}</label>
+      {% for e in card.receipt.errors %}<span class="note">{{ e }}</span>{% endfor %}
+      <div data-similar{% if has_errors %} data-told{% endif %}><input type="hidden" name="{{ card.prefix }}-similar_ok" value="{{ card.similar_ids }}"><div aria-live="polite">{% if card.similar %}{% include "finance/_similar.html" with similar=card.similar %}{% endif %}</div></div>
     </fieldset>
     {% endfor %}
     <div class="form-actions"><button class="btn pri" type="submit" data-busy="جارٍ التسجيل">تأكيد التسجيل</button><a class="btn ghost" href="{% url 'quick_entry' %}">إلغاء</a></div>
