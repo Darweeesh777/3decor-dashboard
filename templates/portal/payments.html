@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}دفعاتي{% endblock %}
+{% block header_class %}solid{% endblock %}
+{% block body %}
+<main class="page"><div class="wrap">
+  <div class="page-head"><div><h1>دفعاتي</h1><p>{{ project.name }}</p></div>
+    {% if projects|length > 1 %}<div class="pick-project">{% for p in projects %}<a class="btn {% if p.pk == project.pk %}dk{% else %}sec{% endif %} sm" href="?p={{ p.pk }}">{{ p.name }}</a>{% endfor %}</div>{% endif %}</div>
+  <div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+    <div class="stat"><span>قيمة التعاقد</span><b class="f">{{ s.contract|money }}</b></div>
+    <div class="stat"><span>إجمالي المدفوع</span><b class="f">{{ s.collected|money }}</b><span>{{ s.paid_pct|pct }} من قيمة التعاقد</span></div>
+    <div class="stat hi"><span>المتبقي</span><b class="f">{{ s.remaining|money }}</b>{% if next %}<span>القادمة {{ next.outstanding|money }}، {{ next.inst.due_date|ardate:"short" }}</span>{% endif %}</div>
+  </div>
+  <div class="cols">
+    <section class="panel d">
+      <h2>الدفعات المسجلة</h2>
+      {% if payments %}
+      <div class="sc"><table class="stack"><thead><tr><th>التاريخ</th><th>النوع</th><th>الطريقة</th><th>الإيصال</th><th class="end">المبلغ</th></tr></thead><tbody>
+        {% for p in payments %}<tr>
+          <td>{{ p.date|ardate }}</td>
+          <td class="full">{{ p.get_payment_type_display }}{% if p.description %} <small class="mut">· {{ p.description }}</small>{% endif %}</td>
+          <td>{{ p.get_method_display }}</td>
+          <td>{% if p.receipt %}{% if p.receipt_is_pdf %}<a href="{{ p.receipt.url }}" target="_blank" rel="noopener">فتح PDF</a>{% else %}<button type="button" class="link" data-lb="{{ p.receipt.url }}">عرض</button>{% endif %}{% else %}<span class="mut">—</span>{% endif %}</td>
+          <td class="end amt">{{ p.amount|egp }}</td></tr>{% endfor %}
+      </tbody></table></div>
+      {% else %}{% include "partials/empty.html" with title="لا توجد دفعات مسجلة بعد" text="ستظهر دفعاتك هنا فور تسجيلها من فريق 3DECOR." %}{% endif %}
+    </section>
+    <aside class="panel">
+      <h2>جدول الدفعات</h2>
+      {% if schedule %}
+      <ul class="due">{% for r in schedule %}<li><b>{{ r.inst.label }}</b><span class="f">{{ r.inst.amount|money }}</span>
+        <small class="{% if r.state == 'late' %}late{% endif %}">{{ r.inst.due_date|ardate }}</small>
+        <small>{% if r.state == 'paid' %}مدفوعة{% elif r.state == 'next' %}<b>القادمة</b>{% elif r.state == 'late' %}<b class="late">مستحقة</b>{% else %}لاحقًا{% endif %}</small></li>{% endfor %}</ul>
+      {% else %}<p class="mut">لا يوجد جدول دفعات بعد.</p>{% endif %}
+    </aside>
+  </div>
+</div></main>
+{% endblock %}

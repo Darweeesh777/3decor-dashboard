@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}الرصيد الافتتاحي{% endblock %}
+{% block header_class %}solid{% endblock %}
+{% block body %}
+<main class="page"><div class="wrap" style="max-width:640px">
+  <div class="crumb"><a href="{% url 'transactions' %}">الحركات المالية</a></div>
+  <div class="page-head"><div><h1>الرصيد الافتتاحي</h1><p>النقد الموجود لدى الشركة قبل أول حركة مسجلة. يُضاف إلى رصيد الشركة فقط، ولا يدخل في حسابات أي مشروع.</p></div></div>
+  <form method="post" class="panel d form" novalidate>{% csrf_token %}
+    {% include "partials/field.html" with field=form.opening_balance %}
+    <div class="aft"><span>رصيد الشركة الحالي</span><span class="f">{{ summary.balance|money }}</span></div>
+    <div class="form-actions"><button class="btn pri" type="submit" data-busy="جارٍ الحفظ">حفظ</button><a class="btn ghost" href="{% url 'transactions' %}">إلغاء</a></div>
+  </form>
+</div></main>
+{% endblock %}

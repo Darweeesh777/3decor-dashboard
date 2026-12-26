@@ -1,0 +1,25 @@
+{% comment %}Renders one form field. Usage: {% include "partials/field.html" with field=form.name cls="span" %}{% endcomment %}
+{% if field.is_hidden %}{{ field }}{% else %}
+<div class="field {{ cls }}{% if field.errors %} err{% endif %}">
+  {% if field.field.widget.input_type == "checkbox" %}
+    <label class="check">{{ field }} {{ field.label }}</label>
+  {% elif field.field.widget.input_type == "file" %}
+    <span class="lbl">{{ field.label }}{% if not field.field.required %} <small>(اختياري)</small>{% endif %}</span>
+    {% if field.value and field.value.url %}<span class="current-file">الحالي: <a href="{{ field.value.url }}" target="_blank" rel="noopener">عرض الملف</a></span>{% endif %}
+    <label class="drop">
+      <span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg></span>
+      <span><b class="fname" data-empty="اختر ملفًا">اختر ملفًا</b><br><small>{{ hint|default:"JPG أو PNG أو WEBP، حتى 10 ميجابايت" }}</small></span>
+      <input type="file" name="{{ field.html_name }}" id="{{ field.auto_id }}" accept="{{ field.field.widget.attrs.accept }}" {% if preview %}data-preview="{{ preview }}"{% endif %} {% if field.field.widget.attrs.multiple %}multiple{% endif %}>
+    </label>
+    {% if field.value and field.value.url and not field.field.required %}<label class="check" style="font-size:14px"><input type="checkbox" name="{{ field.html_name }}-clear" id="{{ field.html_name }}-clear_id"> إزالة الملف الحالي</label>{% endif %}
+  {% elif field.field.widget.input_type == "radio" %}
+    <span class="lbl">{{ field.label }}</span>
+    <div class="radios">{% for r in field %}<label>{{ r.tag }} {{ r.choice_label }}</label>{% endfor %}</div>
+  {% else %}
+    <label for="{{ field.auto_id }}">{{ field.label }}{% if not field.field.required %} <small>(اختياري)</small>{% endif %}</label>
+    {{ field }}
+  {% endif %}
+  {% if field.help_text %}<span class="help">{{ field.help_text }}</span>{% endif %}
+  {% for e in field.errors %}<span class="error">{{ e }}</span>{% endfor %}
+</div>
+{% endif %}

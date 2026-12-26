@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}العملاء{% endblock %}
+{% block header_class %}solid{% endblock %}
+{% block body %}
+<main class="page"><div class="wrap">
+  <div class="page-head">
+    <div><h1>العملاء</h1><p>كل عميل يرى شقته ودفعاته فقط.</p></div>
+    <div class="acts"><a class="btn sec" href="{% url 'client_new' %}">إضافة عميل</a><a class="btn pri" href="{% url 'project_new' %}">+ مشروع مع عميل جديد</a></div>
+  </div>
+  <form class="toolbar" method="get" role="search">
+    <label class="search field"><span class="sr">بحث</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input type="search" name="q" value="{{ q }}" placeholder="الاسم أو اسم المستخدم أو الهاتف"></label>
+    <button class="btn dk sm" type="submit">بحث</button>{% if q %}<a class="btn ghost sm" href="{% url 'clients' %}">مسح</a>{% endif %}
+  </form>
+  {% if clients %}
+  <div class="panel sc"><table class="stack">
+    <thead><tr><th>العميل</th><th>اسم المستخدم</th><th>الهاتف</th><th>المشروعات</th><th>آخر دخول</th><th class="end">الحالة</th></tr></thead>
+    <tbody>{% for c in clients %}
+      <tr class="row-link" data-href="{% url 'client_detail' c.pk %}">
+        <td class="full"><span style="display:flex;gap:12px;align-items:center"><span class="av" aria-hidden="true">{{ c.initials }}</span><a class="t" href="{% url 'client_detail' c.pk %}">{{ c.display_name }}</a></span></td>
+        <td>{{ c.username|bdi }}</td>
+        <td data-hide>{{ c.phone|default:"—"|bdi }}</td>
+        <td data-hide>{{ c.n_projects|bdi }}</td>
+        <td data-hide>{% if c.last_login %}{{ c.last_login|ardate }}{% else %}<span class="mut">لم يدخل بعد</span>{% endif %}</td>
+        <td class="end">{% if c.is_active %}<span class="badge s-done">مفعّل</span>{% else %}<span class="badge s-hold">موقوف</span>{% endif %}</td>
+      </tr>{% endfor %}
+    </tbody></table></div>
+  {% else %}
+    <div class="panel">{% url 'project_new' as new %}{% include "partials/empty.html" with title="لا يوجد عملاء" text="أضف مشروعًا جديدًا وسيُنشأ حساب العميل معه." action_url=new action_label="إضافة مشروع" %}</div>
+  {% endif %}
+</div></main>
+{% endblock %}

@@ -1,0 +1,13 @@
+colors:
+Deep Charcoal — 55% | HEX: #17191B | RGB: 23, 25, 27 | CMYK: 15, 7, 0, 89
+Graphite Grey — 20% | HEX: #55585A | RGB: 85, 88, 90 | CMYK: 6, 2, 0, 65
+Warm Stone — 15% | HEX: #C9C5BC | RGB: 201, 197, 188 | CMYK: 0, 2, 6, 21
+Electric Orange — 10% | HEX: #FF5A1F | RGB: 255, 90, 31 | CMYK: 0, 65, 88, 0   
+
+Fonts:
+
+Bricolage Grotesque (SemiBold) — Headlines
+
+IBM Plex Sans (SemiBold, Regular) — H2 & Body Text
+
+IBM Plex Sans Arabic (Bold, SemiBold, Regular) — Arabic Headlines, H2 & Body Text

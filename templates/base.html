@@ -1,0 +1,75 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block title %}3DECOR{% endblock %} · 3DECOR</title>
+<meta name="theme-color" content="#17191B">
+<link rel="icon" href="{% static 'logo 2.PNG' %}">
+<link rel="preload" href="{% static 'fonts/plex-arabic-400.woff2' %}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% block header %}
+<header class="hd {% block header_class %}{% endblock %}">
+  <div class="wrap">
+    <a class="logo" href="{% url 'home' %}" aria-label="3DECOR — الصفحة الرئيسية"></a>
+    <nav class="nav" aria-label="القائمة الرئيسية">
+      {% if user.is_engineer %}
+        <a href="{% url 'dashboard' %}" {% if nav == 'home' %}aria-current="page"{% endif %}>الرئيسية</a>
+        <a href="{% url 'project_list' %}" {% if nav == 'projects' %}aria-current="page"{% endif %}>المشروعات</a>
+        <a href="{% url 'transactions' %}" {% if nav == 'money' %}aria-current="page"{% endif %}>الحركات المالية</a>
+        <a href="{% url 'clients' %}" {% if nav == 'clients' %}aria-current="page"{% endif %}>العملاء</a>
+      {% elif user.is_client %}
+        <a href="{% url 'portal_home' %}" {% if nav == 'mine' %}aria-current="page"{% endif %}>مشروعي</a>
+        <a href="{% url 'portal_payments' %}" {% if nav == 'pays' %}aria-current="page"{% endif %}>دفعاتي</a>
+      {% endif %}
+    </nav>
+    {% if user.is_authenticated %}
+    <div class="um">
+      <button type="button" aria-haspopup="true" aria-expanded="false">
+        <span class="meta" style="display:grid;text-align:start;line-height:1.25"><span>{{ user.display_name }}</span><span class="role">{% if user.is_engineer %}مهندس{% else %}عميل{% endif %}</span></span>
+        <span class="av" aria-hidden="true">{{ user.initials }}</span>
+      </button>
+      <div class="menu" hidden>
+        <div class="who"><b>{{ user.display_name }}</b><small>{{ user.username }}</small></div>
+        {% if user.is_engineer %}<a href="{% url 'project_new' %}">إضافة مشروع</a><a href="{% url 'finance_settings' %}">الرصيد الافتتاحي</a>{% endif %}
+        <a href="{% url 'password_change' %}">تغيير كلمة المرور</a>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">تسجيل الخروج</button></form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</header>
+{% endblock %}
+
+{% block body %}{% endblock %}
+
+{% block footer %}<footer><div class="wrap">© {% now "Y" %} 3DECOR للتصميم الداخلي والتشطيبات</div></footer>{% endblock %}
+
+{% if user.is_engineer %}
+<nav class="tabs" aria-label="التنقل">
+  <a href="{% url 'dashboard' %}" {% if nav == 'home' %}aria-current="page"{% endif %}>الرئيسية</a>
+  <a href="{% url 'project_list' %}" {% if nav == 'projects' %}aria-current="page"{% endif %}>المشروعات</a>
+  <button class="pri" type="button" data-add="out">سجّل</button>
+  <a href="{% url 'transactions' %}" {% if nav == 'money' %}aria-current="page"{% endif %}>المالية</a>
+  <a href="{% url 'clients' %}" {% if nav == 'clients' %}aria-current="page"{% endif %}>العملاء</a>
+</nav>
+{% include "partials/txn_dialog.html" %}
+{% elif user.is_client %}
+<nav class="tabs" aria-label="التنقل">
+  <a href="{% url 'portal_home' %}{% if project and projects|length > 1 %}?p={{ project.pk }}{% endif %}" {% if nav == 'mine' %}aria-current="page"{% endif %}>مشروعي</a>
+  <a href="{% url 'portal_payments' %}{% if project and projects|length > 1 %}?p={{ project.pk }}{% endif %}" {% if nav == 'pays' %}aria-current="page"{% endif %}>دفعاتي</a>
+</nav>
+{% endif %}
+
+<dialog id="lb" aria-label="صورة"><div class="pic"></div><form method="dialog"><button class="btn dk x">إغلاق</button></form></dialog>
+
+{% if messages %}
+<div class="toasts" role="status" aria-live="polite">
+  {% for m in messages %}<div class="toast {{ m.tags }}">{{ m }}<button type="button" aria-label="إغلاق">✕</button></div>{% endfor %}
+</div>
+{% endif %}
+<script src="{% static 'js/app.js' %}" defer></script>
+</body>
+</html>

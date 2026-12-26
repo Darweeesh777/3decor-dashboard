@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}غير مسموح{% endblock %}
+{% block header_class %}solid{% endblock %}
+{% block body %}
+<main class="err-page"><div><div class="f">403</div><h1 style="font-size:30px;margin:8px 0">هذه الصفحة ليست ضمن حسابك</h1><p class="lab">لا تملك صلاحية لعرض هذه الصفحة.</p><a class="btn pri" style="margin-top:24px" href="{% url 'home' %}">العودة للرئيسية</a></div></main>
+{% endblock %}

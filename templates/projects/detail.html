@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}{{ project.name }}{% endblock %}
+{% block body %}
+<main id="project" data-current-project="{{ project.pk }}">
+<section class="stage"><div class="wrap" style="padding-bottom:36px">
+  <div class="sg">
+    <div>
+      <div class="co">
+        <div class="ph"><a class="link" href="{% url 'project_list' %}">كل المشروعات</a><span>·</span><span>{{ project.code }}</span><span>{{ project|status_badge }}</span></div>
+        <h1 style="font-size:clamp(36px,3.6vw,50px);line-height:1.3;font-weight:700">{{ project.name }}</h1>
+        <p class="lab">{{ project.area|area }}{% if project.expected_end_date %}، التسليم {{ project.expected_end_date|ardate }}{% endif %}</p>
+        <p class="lab">العميل: <a href="{% url 'client_detail' project.client.pk %}" style="color:#fff">{{ project.client.display_name }}</a> · {{ project.address }}</p>
+      </div>
+      <div class="pick">
+        <div class="f" style="font-size:72px">{{ project.progress|pct }}</div>
+        <p class="lab" style="margin-top:-10px">نسبة التنفيذ{% if project.current_stage %}، والآن {{ project.current_stage }}{% endif %}</p>
+        <div class="trio">
+          <div class="lab">العقد<span class="f" style="color:#fff">{{ s.contract|money }}</span></div>
+          <div class="lab">محصّل<span class="f" style="color:#fff">{{ s.collected|money }}</span></div>
+          <div class="lab">مصروف<span class="f" style="color:#fff">{{ s.spent|money }}</span></div>
+          <div class="lab">المتبقي على العميل<span class="f" style="color:#fff">{{ s.remaining|money }}</span></div>
+          <div class="lab">صافي حركة النقد<span class="f {% if s.net < 0 %}neg{% endif %}" {% if s.net >= 0 %}style="color:#fff"{% endif %}>{{ s.net|signed }}</span></div>
+        </div>
+        <div class="acts">
+          <button class="btn pri" type="button" data-add="out" data-p="{{ project.pk }}">سجّل مصروفًا</button>
+          <button class="btn sec" type="button" data-add="in" data-p="{{ project.pk }}">سجّل دفعة</button>
+          <a class="btn sec" href="{% url 'project_edit' project.pk %}">تعديل المشروع</a>
+        </div>
+      </div>
+    </div>
+    <div>
+      {% include "partials/house.html" with h=house id="project-house" %}
+      <form method="post" action="{% url 'project_progress' project.pk %}" style="position:relative;max-width:520px;margin:18px auto 0">
+        {% csrf_token %}
+        <label class="sr" for="progress-range">نسبة التنفيذ</label>
+        <input id="progress-range" type="range" name="progress" min="0" max="100" value="{{ project.progress }}" data-wipe="project" aria-label="نسبة التنفيذ: اسحب لتحديثها">
+        <div class="ends lab"><span>قبل البدء</span><span>عند التسليم</span></div>
+        <div class="progress-save" id="progress-save" hidden>
+          <span>النسبة الجديدة <b id="progress-out" class="f" style="font-size:22px"></b></span>
+          <button class="btn pri sm" type="submit" data-busy="جارٍ الحفظ">احفظ النسبة</button>
+          <button class="btn sec sm" type="button" id="progress-reset">تراجع</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div></section>
+
+<section class="sheet"><div class="wrap">
+  {% include "partials/credentials.html" %}
+  <nav class="ptabs" aria-label="أقسام المشروع">
+    <a href="?tab=overview" {% if tab == 'overview' %}aria-current="page"{% endif %}>نظرة عامة</a>
+    <a href="?tab=transactions" {% if tab == 'transactions' %}aria-current="page"{% endif %}>الحركات المالية</a>
+    <a href="?tab=images" {% if tab == 'images' %}aria-current="page"{% endif %}>صور المشروع <small>{{ images|length }}</small></a>
+  </nav>
+
+  {% if tab == 'overview' %}
+  <div class="g2">
+    <div>
+      <div class="top" style="margin-bottom:8px"><h2>المراحل والميزانية</h2><a class="btn sec sm" href="{% url 'project_edit' project.pk %}#stages">تعديل الميزانيات</a></div>
+      {% if stages %}
+      <ul class="stg">
+        {% for r in stages %}
+          <li class="{% if r.done > 0 and r.done < 1 %}now{% endif %}"><b>{{ r.stage.name }}</b>
+            <span class="bar" role="img" aria-label="صُرف {{ r.spent|num }} من {{ r.budget|num }}"><i style="width:{{ r.pct|floatformat:1 }}%"></i></span>
+            <div>{{ r.spent|money }} <small>من {{ r.budget|money }}</small>
+              {% if r.over %}<br><small class="late">فوق الميزانية بـ {{ r.over|money }}</small>{% elif r.done > 0 and r.done < 1 %}<br><small>نُفّذ {% widthratio r.done 1 100 %}%</small>{% elif r.done == 0 %}<br><small>لم تبدأ</small>{% endif %}
+            </div></li>
+        {% endfor %}
+      </ul>
+      {% if unstaged %}<p class="mut" style="margin-top:10px">مصروفات بدون مرحلة: {{ unstaged|money }} ج.م</p>{% endif %}
+      {% else %}{% include "partials/empty.html" with title="لا توجد مراحل" text="أضف مراحل العمل وميزانياتها من تعديل المشروع." %}{% endif %}
+
+      <div class="top" style="margin:48px 0 8px"><h2>بيانات المشروع</h2></div>
+      <div class="kv">
+        <div><div class="k">رقم المشروع</div><div class="v">{{ project.code|bdi }}</div></div>
+        <div><div class="k">الحالة</div><div class="v">{{ project|status_badge }}</div></div>
+        <div><div class="k">تاريخ البدء</div><div class="v">{{ project.start_date|ardate }}</div></div>
+        <div><div class="k">التسليم المتوقع</div><div class="v">{{ project.expected_end_date|ardate }}</div></div>
+        <div><div class="k">المساحة</div><div class="v">{{ project.area|area }}</div></div>
+        <div><div class="k">سعر المتر</div><div class="v">{% widthratio project.contract_value project.area 1 as per_m %}{{ per_m|money }} ج.م</div></div>
+        <div class="wide"><div class="k">العنوان</div><div class="v">{{ project.address }}</div></div>
+        {% if project.notes %}<div class="wide"><div class="k">ملاحظات</div><div class="v" style="font-weight:400;white-space:pre-line">{{ project.notes }}</div></div>{% endif %}
+        <div><div class="k">أُنشئ</div><div class="v">{{ project.created_at|ardate }}</div></div>
+        <div><div class="k">آخر تحديث</div><div class="v">{{ project.updated_at|ardate }}</div></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="top" style="margin-bottom:8px"><h2>دفعات العميل</h2></div>
+      {% if schedule %}
+      <ul class="due">
+        {% for r in schedule %}
+          <li>
+            <b>{{ r.inst.label }}</b><span class="f">{{ r.inst.amount|money }}</span>
+            <small class="{% if r.state == 'late' %}late{% endif %}">{{ r.inst.due_date|ardate:"short" }}{% if r.state == 'paid' %}، تم التحصيل{% elif r.state == 'late' %}، متأخرة {{ r.late_days }} يوم{% elif r.state == 'next' %}، القادمة{% endif %}{% if r.inst.note %} · {{ r.inst.note }}{% endif %}</small>
+            <details style="text-align:end"><summary class="mut" style="cursor:pointer;font-size:14px">تعديل</summary>
+              <form method="post" action="{% url 'installment_edit' r.inst.pk %}" class="form" style="gap:10px;margin-top:10px;text-align:start">{% csrf_token %}
+                <label>المبلغ<input class="money" name="amount" value="{{ r.inst.amount|num }}" dir="ltr" inputmode="decimal"></label>
+                <label>تاريخ الاستحقاق<input type="date" name="due_date" value="{{ r.inst.due_date|date:'Y-m-d' }}"></label>
+                <label>ملاحظة<input name="note" value="{{ r.inst.note }}"></label>
+                <div class="row"><button class="btn dk sm" type="submit">حفظ</button></div>
+              </form>
+              <form method="post" action="{% url 'installment_delete' r.inst.pk %}" data-confirm="حذف {{ r.inst.label }} من الجدول؟ لن تُحذف أي دفعة مسجلة." style="margin-top:6px">{% csrf_token %}<button class="btn danger sm" type="submit">حذف من الجدول</button></form>
+            </details>
+          </li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="mut" style="padding:12px 0">لا يوجد جدول دفعات لهذا المشروع.</p>{% endif %}
+      <details class="panel" style="margin-top:16px;padding:16px 20px">
+        <summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">+ إضافة دفعة إلى الجدول</summary>
+        <form method="post" action="{% url 'installment_add' project.pk %}" class="form" style="gap:12px;margin-top:8px">{% csrf_token %}
+          <label>المبلغ{{ installment_form.amount }}</label><label>تاريخ الاستحقاق{{ installment_form.due_date }}</label><label>ملاحظة <small>(اختياري)</small>{{ installment_form.note }}</label>
+          <div class="row"><button class="btn dk" type="submit">إضافة</button></div>
+        </form>
+      </details>
+
+      <div class="top" style="margin:48px 0 8px"><h2>حساب العميل</h2></div>
+      <div class="kv" style="grid-template-columns:1fr">
+        <div><div class="k">الاسم</div><div class="v"><a href="{% url 'client_detail' project.client.pk %}">{{ project.client.display_name }}</a></div></div>
+        <div><div class="k">اسم المستخدم</div><div class="v">{{ project.client.username|bdi }}</div></div>
+        {% if project.client.phone %}<div><div class="k">الهاتف</div><div class="v">{{ project.client.phone|bdi }}</div></div>{% endif %}
+        <div><div class="k">الحالة</div><div class="v">{% if project.client.is_active %}مفعّل{% else %}<span class="late">موقوف</span>{% endif %}{% if project.client.last_login %} · آخر دخول {{ project.client.last_login|ardate }}{% else %} · لم يدخل بعد{% endif %}</div></div>
+      </div>
+      <form method="post" action="{% url 'client_reset_password' project.client.pk %}" data-confirm="إنشاء كلمة مرور جديدة للعميل؟ القديمة ستتوقف عن العمل." style="margin-top:14px">{% csrf_token %}
+        <input type="hidden" name="next" value="{{ project.get_absolute_url }}">
+        <div class="acts"><button class="btn sec sm" type="submit">إنشاء كلمة مرور جديدة</button><a class="btn ghost sm" href="{% url 'client_edit' project.client.pk %}">تعديل بيانات العميل</a></div>
+      </form>
+    </div>
+  </div>
+
+  {% elif tab == 'transactions' %}
+  <div class="stats">
+    <div class="stat"><span>إجمالي المحصّل</span><b class="f">{{ s.collected|money }}</b></div>
+    <div class="stat"><span>إجمالي المصروفات</span><b class="f">{{ s.spent|money }}</b></div>
+    <div class="stat"><span>المتبقي على العميل</span><b class="f">{{ s.remaining|money }}</b></div>
+    <div class="stat hi"><span>صافي حركة النقد</span><b class="f {% if s.net < 0 %}neg{% endif %}">{{ s.net|signed }}</b></div>
+  </div>
+  <div class="top"><h2>حركات المشروع</h2><div class="acts"><button class="btn sec sm" type="button" data-add="in" data-p="{{ project.pk }}">سجّل دفعة</button><button class="btn dk sm" type="button" data-add="out" data-p="{{ project.pk }}">سجّل مصروفًا</button></div></div>
+  {% include "finance/_table.html" with rows=rows detailed=True %}
+
+  {% else %}
+  <div class="cols">
+    <div>
+      <div class="top"><h2>التصميم المعتمد وصور الموقع</h2></div>
+      {% if images %}
+        <div class="gal">{% for im in images %}<button type="button" style="background-image:url('{{ im.image.url }}')" data-lb="{{ im.image.url }}" aria-label="كبّر الصورة {{ im.caption }}">{% if im.caption %}<span>{{ im.caption }}</span>{% endif %}</button>{% endfor %}</div>
+        <h3 style="font-size:20px;margin:40px 0 12px">إدارة الصور</h3>
+        <ul class="stack" style="gap:12px">
+          {% for im in images %}
+          <li class="panel" style="padding:14px;display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:start">
+            <div style="aspect-ratio:4/3;border-radius:10px;background:url('{{ im.image.url }}') center/cover"></div>
+            <div class="stack" style="gap:10px">
+              <form method="post" action="{% url 'image_edit' im.pk %}" id="img-{{ im.pk }}" class="form" style="gap:10px">{% csrf_token %}
+                <div class="fg" style="gap:10px"><label>الوصف<input name="caption" value="{{ im.caption }}" maxlength="120"></label>
+                  <label class="check" style="align-self:end">{% if im.shared_with_client %}<input type="checkbox" name="shared_with_client" checked>{% else %}<input type="checkbox" name="shared_with_client">{% endif %} تظهر للعميل</label></div>
+                <input type="hidden" name="hotspot_x" value="{{ im.hotspot_x|default_if_none:'' }}"><input type="hidden" name="hotspot_y" value="{{ im.hotspot_y|default_if_none:'' }}">
+                <details><summary class="mut" style="cursor:pointer;font-size:14px;min-height:40px;display:flex;align-items:center">مكانها في جولة العميل{% if im.has_hotspot %} (محدد){% endif %}</summary>
+                  <p class="mut" style="font-size:14px;margin:6px 0">اضغط على الغرفة في المجسم ليظهر اسمها للعميل في «تجوّل في شقتك».</p>
+                  <div data-place="img-{{ im.pk }}" style="position:relative;aspect-ratio:4/3;max-width:420px;background:var(--ink) url('{{ house.done }}') center/contain no-repeat;border-radius:12px;cursor:crosshair">
+                    <span class="hot" style="left:{{ im.hotspot_x|default_if_none:50 }}%;top:{{ im.hotspot_y|default_if_none:50 }}%;pointer-events:none" {% if not im.has_hotspot %}hidden{% endif %}>{{ im.caption|default:"الغرفة" }}</span>
+                  </div>
+                  <button type="button" class="btn ghost sm" data-clear-spot="img-{{ im.pk }}" style="margin-top:6px">إزالة من الجولة</button>
+                </details>
+                <div class="row"><button class="btn dk sm" type="submit">حفظ</button></div>
+              </form>
+              <form method="post" action="{% url 'image_delete' im.pk %}" data-confirm="حذف هذه الصورة نهائيًا؟">{% csrf_token %}<button class="btn danger sm" type="submit">حذف الصورة</button></form>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        {% include "partials/empty.html" with title="لا توجد صور بعد" text="ارفع صور التصميم المعتمد وصور الموقع، واختر ما يظهر للعميل." %}
+      {% endif %}
+    </div>
+    <aside class="panel d" style="position:sticky;top:20px">
+      <h2>رفع صور</h2>
+      <form method="post" action="{% url 'image_upload' project.pk %}" enctype="multipart/form-data" class="form" style="gap:14px">{% csrf_token %}
+        {% include "partials/field.html" with field=upload_form.images hint="يمكنك اختيار أكثر من صورة" %}
+        {% include "partials/field.html" with field=upload_form.caption %}
+        {% include "partials/field.html" with field=upload_form.shared_with_client %}
+        <button class="btn pri" type="submit" data-busy="جارٍ الرفع">رفع الصور</button>
+      </form>
+    </aside>
+  </div>
+  {% endif %}
+</div></section>
+</main>
+{% endblock %}

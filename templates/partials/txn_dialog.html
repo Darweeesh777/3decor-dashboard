@@ -1,0 +1,45 @@
+{% comment %}Shared "record payment / expense" dialog for engineer pages (design: #dlg).{% endcomment %}
+{{ txn_json|json_script:"txn-data" }}
+<dialog id="txn" aria-labelledby="txn-title">
+  <div style="display:grid;gap:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+      <h2 id="txn-title">سجّل مصروفًا</h2>
+      <button type="button" class="btn ghost sm" data-close aria-label="إغلاق">✕</button>
+    </div>
+    <div class="seg-switch" role="group" aria-label="نوع الحركة">
+      <button type="button" data-mode="in" aria-pressed="false">دفعة من العميل</button>
+      <button type="button" data-mode="out" aria-pressed="true">مصروف</button>
+    </div>
+    {% with f=txn_payment_form %}
+    <form id="txn-in" method="post" action="{% url 'txn_new' 'payment' %}" enctype="multipart/form-data" hidden>
+      {% csrf_token %}<input type="hidden" name="next" value="">
+      <label>المبلغ بالجنيه{{ f.amount }}</label>
+      <label>المشروع{{ f.project }}<small class="client-name mut"></small></label>
+      <div class="fg"><label>نوع الدفعة{{ f.payment_type }}</label><label>طريقة الدفع{{ f.method }}</label></div>
+      <div class="fg"><label>التاريخ{{ f.date }}</label><label>البيان <small>(اختياري)</small>{{ f.description }}</label></div>
+      <details><summary class="mut" style="cursor:pointer;min-height:44px;display:flex;align-items:center">ملاحظات وإيصال</summary>
+        <div class="more" style="padding-top:8px"><label>ملاحظات{{ f.notes }}</label>
+        <label class="drop"><span class="ic" aria-hidden="true">📎</span><span><b class="fname" data-empty="إرفاق إيصال">إرفاق إيصال</b><br><small>صورة أو PDF</small></span>{{ f.receipt }}</label></div>
+      </details>
+      <div class="aft"><span>رصيد المشروع بعدها</span><span class="f"></span></div>
+      <div class="row"><button class="btn pri" type="submit" data-busy="جارٍ الحفظ">احفظ الدفعة</button><button class="btn sec" type="button" data-close>إلغاء</button></div>
+    </form>
+    {% endwith %}
+    {% with f=txn_expense_form %}
+    <form id="txn-out" method="post" action="{% url 'txn_new' 'expense' %}" enctype="multipart/form-data">
+      {% csrf_token %}<input type="hidden" name="next" value="">
+      <label>المبلغ بالجنيه{{ f.amount }}</label>
+      <label>المشروع{{ f.project }}</label>
+      <div class="fg"><label>التصنيف{{ f.category }}</label><label>المرحلة{{ f.stage }}</label></div>
+      <div class="fg"><label>التاريخ{{ f.date }}</label><label>طريقة الدفع{{ f.method }}</label></div>
+      <label>البيان <small>(اختياري)</small>{{ f.description }}</label>
+      <details><summary class="mut" style="cursor:pointer;min-height:44px;display:flex;align-items:center">ملاحظات وإيصال</summary>
+        <div class="more" style="padding-top:8px"><label>ملاحظات{{ f.notes }}</label>
+        <label class="drop"><span class="ic" aria-hidden="true">📎</span><span><b class="fname" data-empty="إرفاق إيصال">إرفاق إيصال</b><br><small>صورة أو PDF</small></span>{{ f.receipt }}</label></div>
+      </details>
+      <div class="aft"><span>رصيد المشروع بعدها</span><span class="f"></span></div>
+      <div class="row"><button class="btn pri" type="submit" data-busy="جارٍ الحفظ">احفظ المصروف</button><button class="btn sec" type="button" data-close>إلغاء</button></div>
+    </form>
+    {% endwith %}
+  </div>
+</dialog>
