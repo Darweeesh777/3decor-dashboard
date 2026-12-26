@@ -1,6 +1,7 @@
 from django import forms
 from django.utils import timezone
 
+from accounts.models import User
 from projects.fields import DateInput, MoneyField
 from projects.models import Project, Stage
 
@@ -78,3 +79,10 @@ class TransactionFilterForm(forms.Form):
     date_from = forms.DateField(label="من", required=False, widget=DateInput())
     date_to = forms.DateField(label="إلى", required=False, widget=DateInput())
     q = forms.CharField(label="بحث", required=False, widget=forms.TextInput(attrs={"placeholder": "البيان أو الملاحظات"}))
+
+
+class ActivityFilterForm(forms.Form):
+    project = forms.ModelChoiceField(label="المشروع", queryset=Project.objects.order_by("name"), required=False, empty_label="كل المشروعات")
+    user = forms.ModelChoiceField(label="المستخدم", queryset=User.objects.filter(role=User.Role.ENGINEER), required=False, empty_label="كل المستخدمين")
+    date_from = forms.DateField(label="من", required=False, widget=DateInput())
+    date_to = forms.DateField(label="إلى", required=False, widget=DateInput())

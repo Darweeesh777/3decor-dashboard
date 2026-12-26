@@ -93,6 +93,19 @@ def status_badge(project):
 
 
 @register.filter
+def logvalue(text, field):
+    """A value from the activity history: amounts and dates are stored as text and formatted here."""
+    if not text:
+        return "—"
+    if field == "amount":
+        v = _num(text)
+        return format_html('<bdi dir="ltr">{}</bdi>', f"{v:,.0f}" if v == v.to_integral_value() else f"{v:,.2f}")
+    if field == "date":
+        return ardate(date.fromisoformat(text))
+    return format_html("<bdi>{}</bdi>", text)
+
+
+@register.filter
 def minus(a, b):
     return _num(a) - _num(b)
 

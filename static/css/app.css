@@ -266,6 +266,18 @@ dialog .more{display:grid;gap:16px}
 .toast button{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:32px;height:32px;color:var(--dm);border-radius:8px}
 @keyframes up{from{opacity:0;transform:translateY(10px)}}
 
+/* activity history */
+.log{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.log li{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px;overflow-wrap:anywhere}
+.log .lh{display:flex;justify-content:space-between;gap:4px 16px;flex-wrap:wrap;color:var(--mut);font-size:15px}
+.log .act{font-weight:600;color:var(--ink)}.log .act:before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-inline-end:7px;background:var(--c)}
+.log .create{--c:var(--good)}.log .update{--c:var(--or)}.log .delete{--c:var(--late)}
+.log .lt{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin:6px 0 2px;font-weight:600;font-size:18px}
+.log .lt>:last-child{white-space:nowrap}
+.log dl{margin:12px 0 0;display:grid;gap:8px}.log dl div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;border-top:1px solid var(--line);padding-top:8px}
+.log dt{color:var(--mut);font-size:15px}.log dd{margin:0;white-space:pre-line}
+.log del{color:var(--mut)}.log summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--mut);text-decoration:underline;text-underline-offset:4px}
+
 /* empty & error states */
 .empty{text-align:center;padding:56px 20px;color:var(--mut);display:grid;justify-items:center;gap:8px}
 .empty svg{width:88px;height:88px;margin-bottom:8px}.empty h3{color:var(--ink);font-size:20px}

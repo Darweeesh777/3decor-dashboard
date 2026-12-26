@@ -11,7 +11,29 @@ Newest milestone first.
 - [ ] Decide on automatic backups of `db.sqlite3` and `media/`
 - [ ] Optional: export transactions to Excel or PDF; English interface
 
+### Phase 1: financial features (branch `feature/finance-phase-1`)
+
+One feature at a time, with the owner's review after each:
+
+- [x] 1. Activity history
+- [ ] 2. Quick entry by typing or phone dictation
+- [ ] 3. Receipt photos
+- [ ] 4. Client statement and payment receipts
+- [ ] 5. WhatsApp reminders
+- [ ] 6. Backup export
+- [ ] Before deployment: compare Google Cloud with a free host that needs no card and allows commercial use, and wait for the owner's choice
+- [ ] Before removing demo data: show the owner the list, take a backup and wait for approval
+
 ## Completed
+
+### 2026-12-26: Activity history (branch `feature/finance-phase-1`)
+
+- [x] Every create, edit and delete of a payment or expense is logged with user, time, old value and new value, in the same database transaction as the change
+- [x] Read-only page at `/transactions/activity/` for engineers, filtered by project, user and date
+- [x] Entries cannot be changed or deleted through the app's models; they stay readable after a user or project is removed
+- [x] Removing a project stage is logged on the expenses it was linked to
+- [x] Migration `finance.0002_activity_log` only adds a table; existing records were compared with the backup and are unchanged
+- [x] 18 new tests, 62 in total
 
 ### 2026-12-26: Full-stack platform (branch `feature/full-stack-app`)
 
@@ -37,6 +59,12 @@ Newest milestone first.
 
 | Date | Decision | Reason |
 |---|---|---|
+| 2026-12-26 | Payments and expenses are written only through `finance/activity.py` | One path guarantees that every change is logged, including later features such as quick entry |
+| 2026-12-26 | An edited payment keeps its receipt number and is marked "معدّل" with the edit date; the engineer can still open the older version | Owner's decision |
+| 2026-12-26 | Receipt numbers are continuous; demo data takes none, so the first real payment in production is receipt 1 | Owner's decision |
+| 2026-12-26 | No merge into `main` and no deployment without the owner's approval | Owner's decision |
+| 2026-12-26 | Not hosted on Cloudflare Workers | The free plan allows 10 ms of CPU per request and engineer pages need 30-40 ms; its Django database backends have no transactions, and Django's PostgreSQL backend is not supported there |
+| 2026-12-26 | If Google Cloud is chosen: minimum 0 instances, the lowest possible maximum, a 1 USD budget alert and written steps to stop the service | Owner's decision |
 | 2026-12-26 | Django + SQLite, server-rendered pages, no JavaScript build | Small team, one server, simple to back up; runs without Node.js |
 | 2026-12-26 | Arabic RTL only for the first version, Western digits for money | Matches the approved design; numbers stay easy to read and copy |
 | 2026-12-26 | Totals are calculated from transactions, never stored | Figures cannot drift out of step with the records |

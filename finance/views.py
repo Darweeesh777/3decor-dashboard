@@ -6,13 +6,14 @@ from django.db.models import Q, Sum
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, require_safe
 
 from accounts.decorators import engineer_required
 from projects.models import Project
 
-from .forms import ExpenseForm, PaymentForm, SettingsForm, TransactionFilterForm
-from .models import CompanySettings, Expense, Payment
+from .activity import create_transaction, delete_transaction, update_transaction
+from .forms import ActivityFilterForm, ExpenseForm, PaymentForm, SettingsForm, TransactionFilterForm
+from .models import ActivityLog, CompanySettings, Expense, Payment
 from .services import ZERO, company_summary
 
 KINDS = {
@@ -81,9 +82,7 @@ def txn_new(request, kind):
         initial["project"] = request.GET["project"]
     form = cfg["form"](request.POST or None, request.FILES or None, prefix=cfg["prefix"], initial=initial)
     if request.method == "POST" and form.is_valid():
-        obj = form.save(commit=False)
-        obj.created_by = request.user
-        obj.save()
+        obj = create_transaction(form.save(commit=False), request.user)
         verb = "الدفعة" if kind == "payment" else "المصروف"
         messages.success(request, f"تم تسجيل {verb} بقيمة {obj.amount:,.0f} ج.م على {obj.project.name}.")
         return redirect(_next(request, obj.project.get_absolute_url()))
@@ -103,7 +102,7 @@ def txn_edit(request, kind, pk):
     obj = get_object_or_404(cfg["model"], pk=pk)
     form = cfg["form"](request.POST or None, request.FILES or None, instance=obj, prefix=cfg["prefix"])
     if request.method == "POST" and form.is_valid():
-        form.save()
+        update_transaction(form.save(commit=False), request.user)
         messages.success(request, "تم حفظ التعديل.")
         return redirect("txn_detail", kind=kind, pk=obj.pk)
     return render(request, "finance/txn_form.html", {"form": form, "kind": kind, "title": f"تعديل {cfg['title']}", "obj": obj})
@@ -115,11 +114,40 @@ def txn_delete(request, kind, pk):
     cfg = _cfg(kind)
     obj = get_object_or_404(cfg["model"], pk=pk)
     project = obj.project
-    if obj.receipt:
-        obj.receipt.delete(save=False)
-    obj.delete()
+    delete_transaction(obj, request.user)
     messages.success(request, "تم حذف الحركة وتحديث الأرصدة.")
     return redirect(_next(request, project.get_absolute_url() + "?tab=transactions"))
+
+
+@engineer_required
+@require_safe
+def activity_log(request):
+    """Read-only history of every change to payments and expenses."""
+    f = ActivityFilterForm(request.GET or None)
+    logs = ActivityLog.objects.all()
+    if f.is_bound:
+        if f.is_valid():
+            d = f.cleaned_data
+            if d["project"]:
+                logs = logs.filter(Q(project=d["project"]) | Q(previous_project=d["project"]))
+            if d["user"]:
+                logs = logs.filter(user=d["user"])
+            if d["date_from"]:
+                logs = logs.filter(created_at__date__gte=d["date_from"])
+            if d["date_to"]:
+                logs = logs.filter(created_at__date__lte=d["date_to"])
+        else:
+            logs = logs.none()
+    page = Paginator(logs, 30).get_page(request.GET.get("page"))
+    entries = list(page.object_list)
+    alive = {(kind, pk) for kind, cfg in KINDS.items()
+             for pk in cfg["model"].objects.filter(pk__in=[e.object_id for e in entries if e.kind == kind]).values_list("pk", flat=True)}
+    for e in entries:
+        e.exists = (e.kind, e.object_id) in alive
+    return render(request, "finance/activity.html", {
+        "filter": f, "page": page, "entries": entries, "count": page.paginator.count,
+        "filtered": bool(request.GET.dict().keys() - {"page"}),
+    })
 
 
 @engineer_required

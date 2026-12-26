@@ -2,7 +2,7 @@
 
 A web platform for 3DECOR interior design and finishing: an Arabic (RTL) workspace for the engineer and a private portal for each client.
 
-**Status:** first full version built on branch `feature/full-stack-app`. See [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) for what is done, what is pending and why decisions were made.
+**Status:** first full version built on branch `feature/full-stack-app`; financial features (phase 1) in progress on `feature/finance-phase-1`. See [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) for what is done, what is pending and why decisions were made.
 
 ## What it does
 
@@ -15,6 +15,7 @@ A web platform for 3DECOR interior design and finishing: an Arabic (RTL) workspa
 - Payments: cash, bank transfer, cheque or other; types deposit, installment, progress payment, final payment or other; optional receipt (image or PDF).
 - Expenses: materials, labor, transport, equipment or other, optionally linked to a project stage.
 - Transactions page with filters (project, payment or expense, category, date range, text) and a details page for each transaction.
+- Activity history: a read-only page showing who added, edited or deleted a payment or expense, when, and the old and new values. Filter by project, user or date.
 - Opening balance for the company cash figure.
 
 **Client** (signs in to their own project only)
@@ -87,13 +88,14 @@ Client accounts are then created from the add-project page.
 .venv\Scripts\python manage.py test
 ```
 
-44 tests cover:
+62 tests cover:
 
 - sign-in and sign-out, and redirects by role
 - creating a project with an automatic client account, unique usernames and the one-time password
 - editing projects and progress, search and filters, images and the payment schedule
 - payment and expense calculations, including the example above
 - transaction filters and validation
+- the activity history: recording, filters, permissions and protection from changes
 - the client seeing only their own project and never expenses
 - protected files and password reset
 
@@ -122,7 +124,7 @@ set DJANGO_HTTPS=1
 | `config/` | Settings, main URLs, WSGI entry point |
 | `accounts/` | User model with engineer and client roles, sign-in, client accounts, username and password generation |
 | `projects/` | Projects, stages, payment schedule, images, dashboard, protected files, demo data command (`management/commands/seed_demo.py`), template filters for EGP and Arabic dates |
-| `finance/` | Payments, expenses, company opening balance; `services.py` holds every calculation |
+| `finance/` | Payments, expenses, company opening balance; `services.py` holds every calculation; `activity.py` is the only place that writes payments and expenses, and logs each change |
 | `portal/` | Client pages: My project and My payments |
 | `templates/` | Pages (Django templates, Arabic RTL) |
 | `static/css/app.css`, `static/js/app.js` | The design system and page behavior (no build step) |

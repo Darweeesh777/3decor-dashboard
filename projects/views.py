@@ -17,6 +17,7 @@ from accounts.models import User
 from accounts.utils import generate_password
 from accounts.views import pop_credentials, remember_credentials
 from finance import services
+from finance.activity import log_stage_removal
 from finance.models import Expense, Payment
 
 from .forms import (ImageEditForm, ImageUploadForm, InstallmentForm, ProgressForm, ProjectCreateForm, ProjectEditForm,
@@ -162,6 +163,7 @@ def project_edit(request, pk):
             for i, sf in enumerate(stages.forms):
                 if sf.cleaned_data and not sf.cleaned_data.get("DELETE"):
                     sf.instance.order = i
+            log_stage_removal([sf.instance for sf in stages.deleted_forms if sf.instance.pk], request.user)
             stages.save()
         messages.success(request, "تم حفظ تعديلات المشروع.")
         return redirect(project)

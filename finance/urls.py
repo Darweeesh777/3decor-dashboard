@@ -4,6 +4,7 @@ from . import views
 
 urlpatterns = [
     path("transactions/", views.transactions, name="transactions"),
+    path("transactions/activity/", views.activity_log, name="activity_log"),
     path("transactions/settings/", views.finance_settings, name="finance_settings"),
     path("transactions/<str:kind>/new/", views.txn_new, name="txn_new"),
     path("transactions/<str:kind>/<int:pk>/", views.txn_detail, name="txn_detail"),

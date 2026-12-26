@@ -122,3 +122,73 @@ class CompanySettings(models.Model):
     def load(cls):
         obj, _ = cls.objects.get_or_create(pk=1)
         return obj
+
+
+class ActivityLogError(Exception):
+    """Raised by any attempt to change or remove an activity history entry."""
+
+
+class ActivityLogQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise ActivityLogError("سجل النشاط للقراءة فقط.")
+
+    def delete(self):
+        raise ActivityLogError("سجل النشاط للقراءة فقط.")
+
+    def bulk_update(self, *args, **kwargs):
+        raise ActivityLogError("سجل النشاط للقراءة فقط.")
+
+
+class ActivityLog(models.Model):
+    """One create, edit or delete of a payment or expense. Written once by finance/activity.py, never changed.
+
+    Names are stored as text next to the links, so an entry stays readable after its user or project is gone.
+    """
+
+    class Action(models.TextChoices):
+        CREATE = "create", "إضافة"
+        UPDATE = "update", "تعديل"
+        DELETE = "delete", "حذف"
+
+    class Kind(models.TextChoices):
+        PAYMENT = "payment", "دفعة"
+        EXPENSE = "expense", "مصروف"
+
+    created_at = models.DateTimeField("الوقت", auto_now_add=True, db_index=True)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name="المستخدم", on_delete=models.SET_NULL, null=True, related_name="+")
+    user_name = models.CharField(max_length=150, blank=True)
+    action = models.CharField("الإجراء", max_length=8, choices=Action.choices)
+    kind = models.CharField("النوع", max_length=8, choices=Kind.choices)
+    object_id = models.PositiveBigIntegerField()
+    label = models.CharField("البيان", max_length=200)
+    amount = models.DecimalField("المبلغ", max_digits=14, decimal_places=2)
+    project = models.ForeignKey(Project, verbose_name="المشروع", on_delete=models.SET_NULL, null=True, related_name="+")
+    project_name = models.CharField(max_length=160)
+    # Set when an edit moved the record from one project to another, so it shows under both.
+    previous_project = models.ForeignKey(Project, on_delete=models.SET_NULL, null=True, related_name="+")
+    old_values = models.JSONField(default=dict)
+    new_values = models.JSONField(default=dict)
+
+    objects = ActivityLogQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        verbose_name = "سجل نشاط"
+        verbose_name_plural = "سجل النشاط"
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ActivityLogError("سجل النشاط للقراءة فقط.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ActivityLogError("سجل النشاط للقراءة فقط.")
+
+    @property
+    def rows(self):
+        """(field, label, old, new) in the order of the entry form."""
+        from .activity import FIELDS, MODELS
+
+        meta = MODELS[self.kind]._meta
+        return [(n, meta.get_field(n).verbose_name, self.old_values.get(n, ""), self.new_values.get(n, ""))
+                for n in FIELDS[self.kind] if n in self.old_values or n in self.new_values]

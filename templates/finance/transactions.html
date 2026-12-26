@@ -5,7 +5,7 @@
 <main class="page"><div class="wrap">
   <div class="page-head">
     <div><h1>الحركات المالية</h1><p>كل الدفعات الواردة والمصروفات على المشروعات.</p></div>
-    <div class="acts"><a class="btn sec" href="{% url 'txn_new' 'payment' %}" data-add="in">سجّل دفعة</a><a class="btn pri" href="{% url 'txn_new' 'expense' %}" data-add="out">سجّل مصروفًا</a></div>
+    <div class="acts"><a class="btn ghost" href="{% url 'activity_log' %}">سجل النشاط</a><a class="btn sec" href="{% url 'txn_new' 'payment' %}" data-add="in">سجّل دفعة</a><a class="btn pri" href="{% url 'txn_new' 'expense' %}" data-add="out">سجّل مصروفًا</a></div>
   </div>
 
   <div class="stats">

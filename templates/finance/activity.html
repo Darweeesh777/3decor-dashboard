@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}سجل النشاط{% endblock %}
+{% block header_class %}solid{% endblock %}
+{% block body %}
+<main class="page"><div class="wrap" style="max-width:900px">
+  <div class="crumb"><a href="{% url 'transactions' %}">الحركات المالية</a></div>
+  <div class="page-head"><div><h1>سجل النشاط</h1><p>كل إضافة أو تعديل أو حذف للدفعات والمصروفات. السجل للقراءة فقط.</p></div></div>
+
+  <form method="get" class="panel" style="padding:20px;margin-bottom:24px">
+    <div class="fg" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px">{% for f in filter %}<label>{{ f.label }}{{ f }}{% for e in f.errors %}<span class="error">{{ e }}</span>{% endfor %}</label>{% endfor %}</div>
+    <div class="form-actions"><button class="btn dk sm" type="submit">تطبيق</button>{% if filtered %}<a class="btn ghost sm" href="{% url 'activity_log' %}">مسح الفلاتر</a>{% endif %}</div>
+  </form>
+
+  {% if entries %}
+  <p class="mut" style="margin-bottom:12px">عدد السجلات: {{ count|bdi }}</p>
+  <ol class="log">
+    {% for e in entries %}
+    <li>
+      <div class="lh"><span class="act {{ e.action }}">{{ e.get_action_display }} {{ e.get_kind_display }}</span><span>{{ e.created_at|ardate }} <bdi dir="ltr">{{ e.created_at|time:"H:i" }}</bdi></span></div>
+      <div class="lt"><span>{% if e.exists %}<a href="{% url 'txn_detail' e.kind e.object_id %}">{{ e.label }}</a>{% else %}{{ e.label }}{% endif %}</span><span>{{ e.amount|logvalue:"amount" }} <span class="cur">ج.م</span></span></div>
+      <div class="lh"><span>{{ e.project_name }}</span><span>بواسطة {{ e.user_name|default:"—" }}</span></div>
+      {% if e.action == "update" %}
+      <dl>{% for name, label, old, new in e.rows %}<div><dt>{{ label }}</dt><dd><span class="mut">قبل:</span> <del>{{ old|logvalue:name }}</del><br><span class="mut">بعد:</span> <b>{{ new|logvalue:name }}</b></dd></div>{% endfor %}</dl>
+      {% else %}
+      <details><summary>{% if e.action == "delete" %}البيانات المحذوفة{% else %}البيانات المسجّلة{% endif %}</summary>
+        <dl>{% for name, label, old, new in e.rows %}<div><dt>{{ label }}</dt><dd>{% if e.action == "delete" %}{{ old|logvalue:name }}{% else %}{{ new|logvalue:name }}{% endif %}</dd></div>{% endfor %}</dl>
+      </details>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% elif filtered %}
+    {% include "partials/empty.html" with title="لا توجد نتائج" text="غيّر الفلاتر أو امسحها." %}
+  {% else %}
+    {% include "partials/empty.html" with title="لا يوجد نشاط مسجّل بعد" text="يبدأ السجل من الآن: أي إضافة أو تعديل أو حذف سيظهر هنا. الحركات الأقدم ليس لها سجل." %}
+  {% endif %}
+  {% if page.has_other_pages %}
+  <nav class="pager" aria-label="الصفحات">
+    {% if page.has_previous %}<a class="btn sec sm" href="{% qs page=page.previous_page_number %}">السابق</a>{% endif %}
+    <span class="mut">صفحة {{ page.number|bdi }} من {{ page.paginator.num_pages|bdi }}</span>
+    {% if page.has_next %}<a class="btn sec sm" href="{% qs page=page.next_page_number %}">التالي</a>{% endif %}
+  </nav>
+  {% endif %}
+</div></main>
+{% endblock %}
