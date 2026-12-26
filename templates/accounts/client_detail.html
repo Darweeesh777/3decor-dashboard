@@ -32,7 +32,7 @@
       <section class="panel">
         <h2>سجل الدفعات</h2>
         {% if payments %}
-        <div class="sc"><table class="stack"><thead><tr><th>التاريخ</th><th>المشروع</th><th>النوع</th><th>الطريقة</th><th class="end">المبلغ</th></tr></thead><tbody>
+        <div class="sc"><table class="tstack"><thead><tr><th>التاريخ</th><th>المشروع</th><th>النوع</th><th>الطريقة</th><th class="end">المبلغ</th></tr></thead><tbody>
           {% for p in payments %}<tr class="row-link" data-href="{% url 'txn_detail' 'payment' p.pk %}"><td>{{ p.date|ardate }}</td><td data-hide>{{ p.project.name }}</td><td class="full">{{ p.label }}</td><td data-hide>{{ p.get_method_display }}</td><td class="end amt in">{{ p.amount|money }}</td></tr>{% endfor %}
         </tbody></table></div>
         {% else %}<p class="mut">لم تُسجل دفعات لهذا العميل بعد.</p>{% endif %}

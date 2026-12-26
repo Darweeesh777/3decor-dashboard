@@ -164,7 +164,7 @@ class Command(BaseCommand):
             else:
                 weights = [s.budget * Decimal(str(d)) for s, d in stages]
                 total_w = sum(weights) or Decimal(1)
-                per_stage = [(w / total_w * Decimal(spent)).quantize(Decimal("1")) for w in weights]
+                per_stage = [(w / total_w * Decimal(spent) / 500).quantize(Decimal("1")) * 500 for w in weights]
                 per_stage[max(range(len(per_stage)), key=lambda k: per_stage[k])] += Decimal(spent) - sum(per_stage)
             span = max((today - p.start_date).days, 30)
             done_so_far = 0.0
@@ -175,7 +175,8 @@ class Command(BaseCommand):
                 start_f, end_f = done_so_far, done_so_far + float(share) * d
                 done_so_far += float(share)
                 parts = EXPENSE_TEXT.get(stage.name, [("materials", stage.name)])
-                split = [amount * Decimal("0.6"), amount - amount * Decimal("0.6")] if len(parts) > 1 else [amount]
+                first = (amount * Decimal("0.6") / 500).quantize(Decimal("1")) * 500
+                split = [first, amount - first] if len(parts) > 1 else [amount]
                 for j, (part, (cat, text)) in enumerate(zip(split, parts)):
                     frac = start_f + (end_f - start_f) * (0.35 + 0.5 * j)
                     progress_frac = min(frac / max(progress / 100, 0.01), 1.0)

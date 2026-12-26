@@ -28,7 +28,7 @@
   {% if not projects %}
     <div class="panel">{% if q or status %}{% url 'project_list' as reset %}{% include "partials/empty.html" with title="لا توجد مشروعات مطابقة" text="جرّب كلمة بحث أخرى أو حالة مختلفة." action_url=reset action_label="مسح البحث" %}{% else %}{% url 'project_new' as new %}{% include "partials/empty.html" with title="لا توجد مشروعات بعد" text="أضف أول مشروع، وسيُنشأ حساب العميل معه." action_url=new action_label="إضافة مشروع" %}{% endif %}</div>
   {% elif request.GET.view == 'table' %}
-    <div class="panel sc"><table class="stack">
+    <div class="panel sc"><table class="tstack">
       <thead><tr><th>المشروع</th><th>العميل</th><th>الحالة</th><th>نسبة التنفيذ</th><th class="end">محصّل</th><th class="end">قيمة التعاقد</th></tr></thead>
       <tbody>{% for p in projects %}
         <tr class="row-link" data-href="{{ p.get_absolute_url }}">

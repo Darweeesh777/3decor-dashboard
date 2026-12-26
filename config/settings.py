@@ -115,3 +115,11 @@ if not DEBUG:
     CSRF_COOKIE_SECURE = env_bool("DJANGO_SECURE_COOKIES", True)
     SECURE_CONTENT_TYPE_NOSNIFF = True
     X_FRAME_OPTIONS = "DENY"
+    # Behind HTTPS (recommended for real use) set DJANGO_HTTPS=1: redirects HTTP to HTTPS and enables HSTS.
+    if env_bool("DJANGO_HTTPS", False):
+        SECURE_SSL_REDIRECT = True
+        SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+        SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", "31536000"))
+        SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    else:
+        SILENCED_SYSTEM_CHECKS = ["security.W004", "security.W008"]

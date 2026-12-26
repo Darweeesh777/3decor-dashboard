@@ -1,6 +1,6 @@
 {% comment %}Transactions table (design: "آخر الحركات"). rows = payments and expenses; all = show project column.{% endcomment %}
 {% if rows %}
-<div class="sc"><table class="stack">
+<div class="sc"><table class="tstack">
   <thead><tr><th scope="col">التاريخ</th>{% if all %}<th scope="col">المشروع</th>{% endif %}<th scope="col">البيان</th>{% if detailed %}<th scope="col">التصنيف</th><th scope="col">إيصال</th>{% endif %}<th scope="col" class="end">المبلغ</th></tr></thead>
   <tbody>
   {% for t in rows %}

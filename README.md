@@ -1,26 +1,138 @@
 # 3Decor Dashboard
 
-A SaaS dashboard for interior design and finishing companies.
+A web platform for 3DECOR interior design and finishing: an Arabic (RTL) workspace for the engineer and a private portal for each client.
 
-**Status:** project base ready. No application code yet.
-See [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) for completed work, pending work and decisions.
+**Status:** first full version built on branch `feature/full-stack-app`. See [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) for what is done, what is pending and why decisions were made.
 
-## Setup
+## What it does
 
-There is nothing to install or run yet. Setup steps will be added here with the first application code.
+**Engineer** (signs in to the full workspace)
 
-## What is in the repository
+- Dashboard: company cash balance, money collected and spent, project statuses, a strip of projects with the 3D model split at each project's progress, collections and spending over the last 6 months, payments due, and the latest transactions.
+- Projects: add, edit, search and filter by status. Each project has stages with budgets, a payment schedule, images, and three tabs: Overview, Financial transactions and Project images.
+- Creating a project can create the client's account in the same step. The username is suggested from the client's name, for example `ahmeddarwesh`, and is made unique automatically (`ahmeddarwesh2`). A random password is shown **once** after saving.
+- Clients: list, details, edit, deactivate and reset password (the new password is again shown once).
+- Payments: cash, bank transfer, cheque or other; types deposit, installment, progress payment, final payment or other; optional receipt (image or PDF).
+- Expenses: materials, labor, transport, equipment or other, optionally linked to a project stage.
+- Transactions page with filters (project, payment or expense, category, date range, text) and a details page for each transaction.
+- Opening balance for the company cash figure.
 
-| File | Purpose |
+**Client** (signs in to their own project only)
+
+- My project: progress, a before and after slider, the room tour, stages completed and remaining, the contract value, the amount paid and the next payment.
+- My payments: what was paid, the payment schedule, and the remaining balance.
+- Clients never see expenses, profit, internal costs or other clients. Their uploaded files are also protected: every file goes through a permission check.
+
+## How the numbers are calculated
+
+Totals are never typed in or stored. They are calculated from the recorded payments and expenses every time a page opens, so they cannot go out of step.
+
+| Figure | Formula |
 |---|---|
-| `logo 1.PNG` | Full logo: symbol above the wordmark |
-| `logo 2.PNG` | Symbol only |
-| `logo 3.PNG` | Horizontal wordmark |
-| `colors and font.txt` | Original brand colors and fonts |
-| `README.md` | Overview, setup and progress |
-| `DEVELOPMENT_LOG.md` | Completed tasks, pending tasks, decisions |
+| Collected (project) | sum of the project's payments |
+| Spent (project) | sum of the project's expenses |
+| Remaining on the client | contract value − collected, never below 0 |
+| Net cash movement (project) | collected − spent |
+| Company cash balance | opening balance + all payments − all expenses |
+
+Example: contract 500,000, paid 200,000, spent 120,000 → remaining 300,000 and net 80,000.
+
+A scheduled payment counts as paid once the client's total payments cover it and every payment before it. The next unpaid one is "next"; it becomes "late" after its due date.
+
+New projects get eight default stages (مباني، محارة، تأسيس، عزل، أرضيات، دهانات، نجارة، تسليم). Their budgets add up to 80% of the contract value and can be edited. If you tick "create schedule", five payments of 25/25/20/20/10% are spread between the start and delivery dates.
+
+## Setup (Windows)
+
+You need **Python 3.10 or newer** (tested with 3.13) and **Git**.
+
+```bash
+git clone https://github.com/Darweeesh777/3decor-dashboard.git
+cd 3decor-dashboard
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+copy .env.example .env
+.venv\Scripts\python manage.py migrate
+.venv\Scripts\python manage.py seed_demo
+.venv\Scripts\python manage.py runserver
+```
+
+Open http://127.0.0.1:8000.
+
+On macOS or Linux use `.venv/bin/` instead of `.venv\Scripts\` and `cp` instead of `copy`.
+
+### Demo accounts (development only)
+
+`seed_demo` adds six sample projects, matching the approved design, with their payments, expenses and images.
+
+| Role | Username | Password |
+|---|---|---|
+| Engineer | `engineer` | `3decor-demo` |
+| Client | `karim.mansour`, `hala.elsayed`, `mahmoud.fathy`, `nourhan.adel`, `sherif.wahba`, `rania.gamal` | `3decor-demo` |
+
+All demo records are marked as demo. `seed_demo --reset` deletes and recreates **only** demo records, never real ones. The command refuses to run when `DJANGO_DEBUG=0` unless you add `--force`. Set `DEMO_PASSWORD` in `.env` to use a different demo password.
+
+### Real use
+
+To create the real engineer account:
+
+```bash
+.venv\Scripts\python manage.py shell -c "from accounts.models import User; u=User(username='NAME', full_name='م. الاسم', role='engineer'); u.set_password('A-STRONG-PASSWORD'); u.save()"
+```
+
+Client accounts are then created from the add-project page.
+
+## Tests
+
+```bash
+.venv\Scripts\python manage.py test
+```
+
+44 tests cover:
+
+- sign-in and sign-out, and redirects by role
+- creating a project with an automatic client account, unique usernames and the one-time password
+- editing projects and progress, search and filters, images and the payment schedule
+- payment and expense calculations, including the example above
+- transaction filters and validation
+- the client seeing only their own project and never expenses
+- protected files and password reset
+
+## Production build
+
+```bash
+set DJANGO_DEBUG=0
+set DJANGO_SECRET_KEY=<a long random value>
+set DJANGO_ALLOWED_HOSTS=your-domain.com
+set DJANGO_HTTPS=1
+.venv\Scripts\python manage.py migrate
+.venv\Scripts\python manage.py collectstatic --noinput
+.venv\Scripts\python manage.py check --deploy
+.venv\Scripts\waitress-serve --listen=0.0.0.0:8000 config.wsgi:application
+```
+
+- Static files are served by WhiteNoise with hashed, compressed file names.
+- Uploaded files live in `media/` and are served only through the permission-checked `/files/` address. Back up `media/` and `db.sqlite3` together.
+- `DJANGO_HTTPS=1` turns on the HTTPS redirect and HSTS; use it only behind HTTPS.
+- To try the production build locally over plain HTTP, set `DJANGO_SECURE_COOKIES=0`, otherwise the browser will not keep the login cookie.
+
+## Project structure
+
+| Path | Purpose |
+|---|---|
+| `config/` | Settings, main URLs, WSGI entry point |
+| `accounts/` | User model with engineer and client roles, sign-in, client accounts, username and password generation |
+| `projects/` | Projects, stages, payment schedule, images, dashboard, protected files, demo data command (`management/commands/seed_demo.py`), template filters for EGP and Arabic dates |
+| `finance/` | Payments, expenses, company opening balance; `services.py` holds every calculation |
+| `portal/` | Client pages: My project and My payments |
+| `templates/` | Pages (Django templates, Arabic RTL) |
+| `static/css/app.css`, `static/js/app.js` | The design system and page behavior (no build step) |
+| `static/fonts/` | Brand fonts, self-hosted |
+| `static/img/demo/` | Demo 3D model and room renders |
+| `design/3DECOR platform design.html` | The approved design, kept as the visual reference |
+| `logo 1.PNG`, `logo 2.PNG`, `logo 3.PNG`, `colors and font.txt` | Original brand files (unchanged) |
 | `CLAUDE.md` | Project rules Claude reads at the start of each session |
-| `.gitignore` | Keeps secrets and generated files out of Git |
+
+**Stack:** Python, Django 5.2, SQLite, Pillow, WhiteNoise, Waitress. The front end is server-rendered HTML with plain CSS and JavaScript, so there is no Node.js build.
 
 ## Brand
 
@@ -46,4 +158,4 @@ There is nothing to install or run yet. Setup steps will be added here with the 
 
 ## Secrets
 
-Never commit passwords, API keys or tokens. Real values belong in the hosting provider's settings or in a local `.env` file, which Git ignores.
+Never commit passwords, API keys or tokens. Real values belong in the hosting provider's settings or in a local `.env` file, which Git ignores. `db.sqlite3` and `media/` are also ignored, because they hold real client data.

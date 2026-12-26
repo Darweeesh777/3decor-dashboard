@@ -28,8 +28,8 @@
     <div>
       <h2>حسابك معنا</h2>
       <p class="mut">{{ project.name }} · {{ project.area|area }} · {{ project|status_badge }}</p>
-      {% if schedule %}<div class="seg" role="img" aria-label="دفعت {{ s.paid_pct|floatformat:0 }}% من قيمة التعاقد">{% for r in schedule %}<i class="{% if r.state == 'paid' %}p{% elif r.state == 'late' %}l{% elif r.state == 'next' %}x{% endif %}" style="flex:{{ r.inst.amount|num|cut:',' }}" title="{{ r.inst.label }}"></i>{% endfor %}</div>
-      {% else %}<div class="seg" role="img" aria-label="دفعت {{ s.paid_pct|floatformat:0 }}% من قيمة التعاقد"><i class="p" style="flex:{{ s.paid_pct|floatformat:0 }}"></i><i style="flex:{{ 100|minus:s.paid_pct|floatformat:0 }}"></i></div>{% endif %}
+      {% if schedule %}<div class="seg" role="img" aria-label="دفعت {{ s.paid_pct|stringformat:".0f" }}% من قيمة التعاقد">{% for r in schedule %}<i class="{% if r.state == 'paid' %}p{% elif r.state == 'late' %}l{% elif r.state == 'next' %}x{% endif %}" style="flex:{{ r.inst.amount|num|cut:',' }}" title="{{ r.inst.label }}"></i>{% endfor %}</div>
+      {% else %}<div class="seg" role="img" aria-label="دفعت {{ s.paid_pct|stringformat:".0f" }}% من قيمة التعاقد"><i class="p" style="flex:{{ s.paid_pct|stringformat:".0f" }}"></i><i style="flex:{{ 100|minus:s.paid_pct|stringformat:".0f" }}"></i></div>{% endif %}
       <div class="trio" style="justify-content:space-between;color:var(--mut)">
         <div>قيمة العقد<span class="f" style="font-size:30px;color:var(--ink)">{{ s.contract|money }}</span></div>
         <div>دفعت<span class="f" style="font-size:30px;color:var(--ink)">{{ s.collected|money }}</span></div>
@@ -52,7 +52,7 @@
   <div class="rm" style="margin-top:24px">
     <div class="house" style="margin:0" role="img" aria-label="مجسم الشقة">
       <div class="m done" style="--img:url('{{ house.done }}')"></div>
-      {% for im in tour %}<button type="button" class="hot" style="left:{{ im.hotspot_x }}%;top:{{ im.hotspot_y }}%" data-room="{{ im.image.url }}" data-caption="{{ im.caption }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">{{ im.caption|default:"غرفة" }}</button>{% endfor %}
+      {% for im in tour %}<button type="button" class="hot" style="left:{{ im.hotspot_x|stringformat:".2f" }}%;top:{{ im.hotspot_y|stringformat:".2f" }}%" data-room="{{ im.image.url }}" data-caption="{{ im.caption }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">{{ im.caption|default:"غرفة" }}</button>{% endfor %}
     </div>
     <div class="rp" id="rp" style="background-image:url('{{ first_tour.image.url }}')"><span class="cap">{{ first_tour.caption }}</span></div>
   </div>

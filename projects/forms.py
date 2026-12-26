@@ -100,6 +100,12 @@ class StageForm(forms.ModelForm):
         fields = ["name", "budget", "order"]
         widgets = {"order": forms.HiddenInput()}
 
+    def has_changed(self):
+        # A blank "add stage" row (no name, no budget) is ignored even if its hidden order differs.
+        if not self.instance.pk and not (self["name"].value() or "").strip() and not (self["budget"].value() or "").strip():
+            return False
+        return super().has_changed()
+
     def clean_budget(self):
         return self.cleaned_data.get("budget") or 0
 

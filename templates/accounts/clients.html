@@ -13,7 +13,7 @@
     <button class="btn dk sm" type="submit">بحث</button>{% if q %}<a class="btn ghost sm" href="{% url 'clients' %}">مسح</a>{% endif %}
   </form>
   {% if clients %}
-  <div class="panel sc"><table class="stack">
+  <div class="panel sc"><table class="tstack">
     <thead><tr><th>العميل</th><th>اسم المستخدم</th><th>الهاتف</th><th>المشروعات</th><th>آخر دخول</th><th class="end">الحالة</th></tr></thead>
     <tbody>{% for c in clients %}
       <tr class="row-link" data-href="{% url 'client_detail' c.pk %}">

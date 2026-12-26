@@ -5,7 +5,7 @@
 <main class="page"><div class="wrap">
   <div class="page-head"><div><h1>دفعاتي</h1><p>{{ project.name }}</p></div>
     {% if projects|length > 1 %}<div class="pick-project">{% for p in projects %}<a class="btn {% if p.pk == project.pk %}dk{% else %}sec{% endif %} sm" href="?p={{ p.pk }}">{{ p.name }}</a>{% endfor %}</div>{% endif %}</div>
-  <div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+  <div class="stats s3">
     <div class="stat"><span>قيمة التعاقد</span><b class="f">{{ s.contract|money }}</b></div>
     <div class="stat"><span>إجمالي المدفوع</span><b class="f">{{ s.collected|money }}</b><span>{{ s.paid_pct|pct }} من قيمة التعاقد</span></div>
     <div class="stat hi"><span>المتبقي</span><b class="f">{{ s.remaining|money }}</b>{% if next %}<span>القادمة {{ next.outstanding|money }}، {{ next.inst.due_date|ardate:"short" }}</span>{% endif %}</div>
@@ -14,7 +14,7 @@
     <section class="panel d">
       <h2>الدفعات المسجلة</h2>
       {% if payments %}
-      <div class="sc"><table class="stack"><thead><tr><th>التاريخ</th><th>النوع</th><th>الطريقة</th><th>الإيصال</th><th class="end">المبلغ</th></tr></thead><tbody>
+      <div class="sc"><table class="tstack"><thead><tr><th>التاريخ</th><th>النوع</th><th>الطريقة</th><th>الإيصال</th><th class="end">المبلغ</th></tr></thead><tbody>
         {% for p in payments %}<tr>
           <td>{{ p.date|ardate }}</td>
           <td class="full">{{ p.get_payment_type_display }}{% if p.description %} <small class="mut">· {{ p.description }}</small>{% endif %}</td>

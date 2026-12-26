@@ -49,8 +49,8 @@
       <div class="top"><h2>التحصيل والصرف</h2><div class="leg"><span style="--c:var(--ink)">محصّل</span><span style="--c:var(--spent)">مصروف</span></div></div>
       <div class="chart">
         {% for m in months %}
-          <button class="mo{% if forloop.last %} on{% endif %}" type="button" data-label="{{ m.label }}" data-in="{{ m.in }}" data-out="{{ m.out }}" aria-label="{{ m.label }}: محصّل {{ m.in|num }}، مصروف {{ m.out|num }}">
-            <i style="height:{{ m.in_pct|floatformat:1 }}%;background:var(--ink)"></i><i style="height:{{ m.out_pct|floatformat:1 }}%;background:var(--spent)"></i>
+          <button class="mo{% if forloop.last %} on{% endif %}" type="button" data-label="{{ m.label }}" data-in="{{ m.in|stringformat:".2f" }}" data-out="{{ m.out|stringformat:".2f" }}" aria-label="{{ m.label }}: محصّل {{ m.in|num }}، مصروف {{ m.out|num }}">
+            <i style="height:{{ m.in_pct|stringformat:".1f" }}%;background:var(--ink)"></i><i style="height:{{ m.out_pct|stringformat:".1f" }}%;background:var(--spent)"></i>
           </button>
         {% endfor %}
       </div>
