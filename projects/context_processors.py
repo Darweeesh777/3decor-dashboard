@@ -1,6 +1,3 @@
-import json
-
-
 NAV_SECTIONS = {
     "dashboard": "home",
     "project_list": "projects", "project_new": "projects", "project_detail": "projects", "project_edit": "projects",
@@ -30,7 +27,7 @@ def nav(request):
     return {
         **ctx,
         "txn_projects": projects,
-        "txn_json": json.dumps(data, ensure_ascii=False),
+        "txn_data": data,
         "txn_payment_form": PaymentForm(prefix="pay"),
         "txn_expense_form": ExpenseForm(prefix="exp"),
     }

@@ -9,6 +9,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST, require_safe
 
 from accounts.decorators import engineer_required
+from projects.formatting import format_amount
 from projects.models import Project
 
 from .activity import create_transaction, delete_transaction, update_transaction
@@ -84,7 +85,7 @@ def txn_new(request, kind):
     if request.method == "POST" and form.is_valid():
         obj = create_transaction(form.save(commit=False), request.user)
         verb = "الدفعة" if kind == "payment" else "المصروف"
-        messages.success(request, f"تم تسجيل {verb} بقيمة {obj.amount:,.0f} ج.م على {obj.project.name}.")
+        messages.success(request, f"تم تسجيل {verb} بقيمة {format_amount(obj.amount)} ج.م على {obj.project.name}.")
         return redirect(_next(request, obj.project.get_absolute_url()))
     return render(request, "finance/txn_form.html", {"form": form, "kind": kind, "title": cfg["title_new"], "next": _next(request, "")})
 

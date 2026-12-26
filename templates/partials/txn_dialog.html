@@ -1,5 +1,5 @@
 {% comment %}Shared "record payment / expense" dialog for engineer pages (design: #dlg).{% endcomment %}
-{{ txn_json|json_script:"txn-data" }}
+{{ txn_data|json_script:"txn-data" }}
 <dialog id="txn" aria-labelledby="txn-title">
   <div style="display:grid;gap:16px">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">

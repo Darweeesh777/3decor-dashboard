@@ -2,8 +2,10 @@
 {
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const F = v => Math.round(Math.abs(v)).toLocaleString('en-US');
-const S = v => (v < 0 ? '−' : '+') + F(v);
+/* same rule as projects/formatting.py: 4,250 without .00 and 4,250.50 with its piasters */
+const cents = v => Math.round((+v || 0) * 100) / 100;
+const F = v => { const c = Math.abs(cents(v)), d = Number.isInteger(c) ? 0 : 2; return c.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); };
+const S = v => (cents(v) < 0 ? '−' : '+') + F(v);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toNum = s => +String(s || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d.]/g, '') || 0;
 

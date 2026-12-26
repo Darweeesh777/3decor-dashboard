@@ -2,6 +2,8 @@ from decimal import Decimal, InvalidOperation
 
 from django import forms
 
+from .formatting import format_amount
+
 AR_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩٫", "0123456789.")
 
 
@@ -24,10 +26,10 @@ class MoneyField(forms.DecimalField):
 
     def prepare_value(self, value):
         try:
-            d = Decimal(str(value))
+            Decimal(str(value))
         except (InvalidOperation, TypeError, ValueError):
             return value
-        return f"{d:,.0f}" if d == d.to_integral_value() else f"{d:,.2f}"
+        return format_amount(value)
 
 
 class DateInput(forms.DateInput):

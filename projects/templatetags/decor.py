@@ -1,10 +1,11 @@
 """Formatting for Arabic RTL pages: Western digits isolated in <bdi dir=ltr>, Egyptian month names."""
 from datetime import date, datetime
-from decimal import Decimal, InvalidOperation
 
 from django import template
 from django.utils import timezone
 from django.utils.html import format_html
+
+from projects.formatting import format_amount, to_decimal
 
 register = template.Library()
 
@@ -13,22 +14,17 @@ DAYS_AR = ["الاثنين", "الثلاثاء", "الأربعاء", "الخمي
 STATUS_CLASS = {"new": "s-new", "in_progress": "s-prog", "on_hold": "s-hold", "completed": "s-done"}
 
 
-def _num(v):
-    try:
-        return Decimal(v or 0)
-    except (InvalidOperation, TypeError, ValueError):
-        return Decimal(0)
+_num = to_decimal
 
 
 def _fmt(v):
-    v = _num(v)
-    return f"{abs(v):,.0f}" if v == v.to_integral_value() or abs(v) >= 1000 else f"{abs(v):,.2f}"
+    return format_amount(abs(_num(v)))
 
 
 @register.filter
 def num(v):
     """1202500 → 1,202,500 (plain text, for inputs and attributes)."""
-    return f"{_num(v):,.0f}"
+    return format_amount(v)
 
 
 @register.filter
@@ -98,8 +94,7 @@ def logvalue(text, field):
     if not text:
         return "—"
     if field == "amount":
-        v = _num(text)
-        return format_html('<bdi dir="ltr">{}</bdi>', f"{v:,.0f}" if v == v.to_integral_value() else f"{v:,.2f}")
+        return money(text)
     if field == "date":
         return ardate(date.fromisoformat(text))
     return format_html("<bdi>{}</bdi>", text)
