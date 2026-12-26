@@ -5,7 +5,7 @@ from accounts.forms import clean_new_username
 from accounts.models import User
 
 from .fields import DateInput, MoneyField
-from .models import Installment, Project, ProjectImage, Stage, validate_image
+from .models import Installment, Project, ProjectImage, Room, Stage, validate_image
 
 IMAGE_ACCEPT = "image/jpeg,image/png,image/webp"
 
@@ -154,20 +154,49 @@ class MultipleImageField(forms.FileField):
             raise forms.ValidationError("اختر صورة واحدة على الأقل.")
         for f in cleaned:
             validate_image(f)
+            forms.ImageField(error_messages={"invalid_image": f"«{f.name}» مش صورة سليمة."}).clean(f)
         return cleaned
 
 
 class ImageUploadForm(forms.Form):
     images = MultipleImageField(label="الصور")
     caption = forms.CharField(label="الوصف", max_length=120, required=False, widget=forms.TextInput(attrs={"placeholder": "مثال: المطبخ"}))
+    room = forms.ModelChoiceField(label="الغرفة", queryset=Room.objects.none(), required=False, empty_label="من غير غرفة")
+    kind = forms.ChoiceField(label="نوع الصورة", choices=[("", "من غير نوع")] + ProjectImage.Kind.choices, required=False)
     shared_with_client = forms.BooleanField(label="تظهر للعميل", required=False, initial=True)
+
+    def __init__(self, *args, project, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["room"].queryset = project.rooms.all()
 
 
 class ImageEditForm(forms.ModelForm):
     class Meta:
         model = ProjectImage
-        fields = ["caption", "shared_with_client", "hotspot_x", "hotspot_y"]
-        widgets = {"hotspot_x": forms.HiddenInput(), "hotspot_y": forms.HiddenInput()}
+        fields = ["caption", "shared_with_client", "room", "kind"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["room"].queryset = self.instance.project.rooms.all()  # never a room of another project
+
+
+class RoomForm(forms.ModelForm):
+    class Meta:
+        model = Room
+        fields = ["name", "x", "y"]
+        error_messages = {"name": {"required": "اكتب اسم الغرفة."}}
+
+    def clean_name(self):
+        name = " ".join(self.cleaned_data["name"].split())
+        if self.instance.project.rooms.exclude(pk=self.instance.pk).filter(name=name).exists():
+            raise forms.ValidationError(f"غرفة «{name}» موجودة.")
+        return name
+
+    def clean(self):
+        data = super().clean()
+        if (data.get("x") is None) != (data.get("y") is None):
+            data["x"] = data["y"] = None
+        return data
 
 
 class ProgressForm(forms.Form):

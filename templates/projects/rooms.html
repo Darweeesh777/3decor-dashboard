@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}غرف {{ project.name }}{% endblock %}
+{% block header_class %}solid{% endblock %}
+{% block body %}
+<main class="page" data-current-project="{{ project.pk }}"><div class="wrap" style="max-width:900px">
+  <div class="crumb"><a href="{% url 'project_list' %}">المشروعات</a><span>/</span><a href="{{ project.get_absolute_url }}">{{ project.name }}</a></div>
+  <div class="page-head"><div><h1>غرف الشقة</h1><p>ضيف الغرفة، حدد مكانها على المجسم، وارفع صورها. العميل يدوس على الغرفة ويشوف صورها.</p></div></div>
+
+  <form method="post" action="{% url 'room_add' project.pk %}" class="panel item" style="margin-bottom:20px">{% csrf_token %}
+    <h2 style="font-size:20px;margin:0 0 10px">غرفة جديدة</h2>
+    <div class="add field"><input name="name" maxlength="60" autocomplete="off" aria-label="اسم الغرفة" placeholder="اكتب اسم الغرفة"><button class="btn dk" type="submit">إضافة</button></div>
+  </form>
+  {% if names %}<form method="post" action="{% url 'room_add' project.pk %}" class="chips" style="margin:-8px 0 24px" aria-label="أسماء جاهزة">{% csrf_token %}{% for n in names %}<button name="name" value="{{ n }}">+ {{ n }}</button>{% endfor %}</form>{% endif %}
+
+  {% for room in rooms %}{% with photos=room.images.all %}
+  <details class="panel item" id="room-{{ room.pk }}" style="margin-bottom:12px"{% if room.pk == opened %} open{% endif %}>
+    <summary><span>{{ room.name }}</span><small>{% if photos %}الصور: {{ photos|length }}{% else %}من غير صور{% endif %}{% if not room.placed %} · مش على المجسم{% endif %}</small></summary>
+
+    <h3>رفع صور</h3>
+    <form method="post" action="{% url 'image_upload' project.pk %}" enctype="multipart/form-data" class="form" style="gap:12px">{% csrf_token %}<input type="hidden" name="back" value="rooms"><input type="hidden" name="room" value="{{ room.pk }}">
+      <label class="drop"><span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg></span><span><b class="fname" data-empty="اختار صورة أو أكتر">اختار صورة أو أكتر</b><br><small>بتتصغر قبل الرفع</small></span><input type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple data-shrink></label>
+      <label>نوع الصور<select name="kind"><option value="">من غير نوع</option>{% for v, l in kinds %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
+      <label class="check"><input type="checkbox" name="shared_with_client" checked> تظهر للعميل</label>
+      <button class="btn pri" type="submit" data-busy="جارٍ الرفع">رفع الصور</button>
+    </form>
+
+    {% if photos %}<h3>صور الغرفة</h3><ul class="ph-list">{% for im in photos %}{% include "projects/_room_photo.html" with in_room=True first=forloop.first last=forloop.last %}{% endfor %}</ul>{% endif %}
+
+    <h3>الاسم والمكان على المجسم</h3>
+    <form method="post" action="{% url 'room_edit' room.pk %}" id="spot-{{ room.pk }}" class="form" style="gap:12px">{% csrf_token %}
+      <label>اسم الغرفة<input name="name" value="{{ room.name }}" maxlength="60" required></label>
+      <input type="hidden" name="x" value="{% if room.placed %}{{ room.x|stringformat:".2f" }}{% endif %}"><input type="hidden" name="y" value="{% if room.placed %}{{ room.y|stringformat:".2f" }}{% endif %}">
+      <p class="mut" style="font-size:15px">دوس على مكان الغرفة في المجسم، وبعدها «حفظ».</p>
+      <div data-place="spot-{{ room.pk }}" class="spot-map" style="background-image:url('{{ house.done }}')">
+        {% for other in rooms %}{% if other.placed and other.pk != room.pk %}<i style="left:{{ other.x|stringformat:".2f" }}%;top:{{ other.y|stringformat:".2f" }}%" title="{{ other.name }}"></i>{% endif %}{% endfor %}
+        <span class="hot" style="left:{{ room.x|default_if_none:50|stringformat:".2f" }}%;top:{{ room.y|default_if_none:50|stringformat:".2f" }}%"{% if not room.placed %} hidden{% endif %}>{{ room.name }}</span>
+      </div>
+      <div class="acts"><button class="btn dk sm" type="submit">حفظ</button><button type="button" class="btn ghost sm" data-clear-spot="spot-{{ room.pk }}">شيلها من المجسم</button></div>
+    </form>
+    <form method="post" action="{% url 'room_delete' room.pk %}" data-confirm="حذف غرفة «{{ room.name }}»؟ الصور هتفضل موجودة من غير غرفة." style="margin-top:18px">{% csrf_token %}<button class="btn danger sm" type="submit">حذف الغرفة</button></form>
+  </details>
+  {% endwith %}{% empty %}<p class="mut">لسه مفيش غرف. ابدأ باسم من الأسماء اللي فوق.</p>{% endfor %}
+
+  {% if loose %}
+  <h2 style="margin:40px 0 6px">صور من غير غرفة</h2><p class="mut" style="margin-bottom:14px">اختار الغرفة لكل صورة واحفظ.</p>
+  <div class="panel"><ul class="ph-list">{% for im in loose %}{% include "projects/_room_photo.html" with in_room=False first=False last=False %}{% endfor %}</ul></div>
+  {% endif %}
+</div></main>
+{% endblock %}

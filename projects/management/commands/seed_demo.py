@@ -18,7 +18,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from finance.models import Expense, Method, Payment
-from projects.models import Project, ProjectImage
+from projects.models import Project, ProjectImage, Room
 
 DEMO_DIR = Path(settings.BASE_DIR) / "static" / "img" / "demo"
 DEMO_PASSWORD = os.environ.get("DEMO_PASSWORD", "3decor-demo")
@@ -188,6 +188,6 @@ class Command(BaseCommand):
             for order, key in enumerate(gallery[: 7 if i == 0 else 4]):
                 im = ProjectImage(project=p, caption=ROOMS[key], order=order, shared_with_client=True)
                 if i == 0 and key in HOTSPOTS:
-                    im.hotspot_x, im.hotspot_y = HOTSPOTS[key]
+                    im.room = Room.objects.create(project=p, name=ROOMS[key], x=HOTSPOTS[key][0], y=HOTSPOTS[key][1], order=order)
                 im.image.save(f"{key}.webp", self._file(key), save=False)
                 im.save()

@@ -9,7 +9,7 @@
     <label class="drop">
       <span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg></span>
       <span><b class="fname" data-empty="اختر ملفًا">اختر ملفًا</b><br><small>{{ hint|default:"JPG أو PNG أو WEBP، حتى 10 ميجابايت" }}</small></span>
-      <input type="file" name="{{ field.html_name }}" id="{{ field.auto_id }}" accept="{{ field.field.widget.attrs.accept }}" {% if preview %}data-preview="{{ preview }}"{% endif %} {% if field.field.widget.attrs.multiple %}multiple{% endif %}>
+      <input type="file" name="{{ field.html_name }}" id="{{ field.auto_id }}" accept="{{ field.field.widget.attrs.accept }}" {% if preview %}data-preview="{{ preview }}"{% endif %} {% if field.field.widget.attrs.multiple %}multiple data-shrink{% endif %}>
     </label>
     {% if field.value and field.value.url and not field.field.required %}<label class="check" style="font-size:14px"><input type="checkbox" name="{{ field.html_name }}-clear" id="{{ field.html_name }}-clear_id"> إزالة الملف الحالي</label>{% endif %}
   {% elif field.field.widget.input_type == "radio" %}

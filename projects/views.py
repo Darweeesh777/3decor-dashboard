@@ -20,7 +20,7 @@ from finance import services
 from finance.activity import log_stage_removal
 from finance.models import Expense, Payment
 
-from .forms import (ImageEditForm, ImageUploadForm, InstallmentForm, ProgressForm, ProjectCreateForm, ProjectEditForm,
+from .forms import (ImageUploadForm, InstallmentForm, ProgressForm, ProjectCreateForm, ProjectEditForm,
                     StageFormSet)
 from .models import Installment, Project, ProjectImage
 
@@ -143,10 +143,10 @@ def project_detail(request, pk):
         "stages": stages, "unstaged": unstaged,
         "items": services.item_spending(project),
         "schedule": services.installment_schedule(project),
-        "images": project.images.all(),
+        "images": project.images.select_related("room"), "rooms": project.rooms.all(), "kinds": ProjectImage.Kind.choices,
         "credentials": creds,
         "installment_form": InstallmentForm(),
-        "upload_form": ImageUploadForm(),
+        "upload_form": ImageUploadForm(project=project),
     }
     if tab == "transactions":
         ctx["payments"] = project.payments.order_by("-date", "-id")
@@ -191,48 +191,6 @@ def project_progress(request, pk):
     else:
         messages.error(request, "النسبة يجب أن تكون رقمًا من 0 إلى 100.")
     return redirect(project)
-
-
-# ---------------------------------------------------------------- images
-@engineer_required
-@require_POST
-def image_upload(request, pk):
-    project = get_object_or_404(Project, pk=pk)
-    form = ImageUploadForm(request.POST, request.FILES)
-    if form.is_valid():
-        start = project.images.count()
-        for i, f in enumerate(form.cleaned_data["images"]):
-            ProjectImage.objects.create(project=project, image=f, caption=form.cleaned_data["caption"],
-                                        shared_with_client=form.cleaned_data["shared_with_client"], order=start + i)
-        n = len(form.cleaned_data["images"])
-        messages.success(request, f"تم رفع {n} صورة." if n > 1 else "تم رفع الصورة.")
-    else:
-        messages.error(request, " ".join(e for errs in form.errors.values() for e in errs))
-    return redirect(f"{project.get_absolute_url()}?tab=images")
-
-
-@engineer_required
-@require_POST
-def image_edit(request, pk):
-    img = get_object_or_404(ProjectImage, pk=pk)
-    form = ImageEditForm(request.POST, instance=img)
-    if form.is_valid():
-        form.save()
-        messages.success(request, "تم حفظ الصورة.")
-    else:
-        messages.error(request, "تعذّر حفظ الصورة.")
-    return redirect(f"{img.project.get_absolute_url()}?tab=images")
-
-
-@engineer_required
-@require_POST
-def image_delete(request, pk):
-    img = get_object_or_404(ProjectImage, pk=pk)
-    project = img.project
-    img.image.delete(save=False)
-    img.delete()
-    messages.success(request, "تم حذف الصورة.")
-    return redirect(f"{project.get_absolute_url()}?tab=images")
 
 
 # ---------------------------------------------------------------- installments

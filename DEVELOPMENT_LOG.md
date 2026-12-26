@@ -6,7 +6,7 @@ Newest milestone first.
 
 - [ ] Review the branch `feature/full-stack-app` and merge it into `main` through a pull request
 - [ ] Choose hosting, set up HTTPS and the production `.env`, then create the real engineer account
-- [ ] Place room-tour hotspots on each real project's images; projects without their own 3D model show the demo model
+- [ ] Add the rooms and their photos to each real project; projects without their own 3D model show the demo model
 - [ ] Decide whether to add password recovery by email or SMS (today the engineer resets client passwords)
 - [ ] Decide on automatic backups of `db.sqlite3` and `media/`
 - [ ] Optional: export transactions to Excel or PDF; English interface
@@ -20,6 +20,7 @@ One feature at a time, with the owner's review after each:
 - [x] 2b. Expense items (بنود), suggested descriptions, and percentage or fixed fee per project (asked for by the owner)
 - [x] 3. Receipt photos
 - [x] 3b. Fill the expense from the receipt photo (asked for by the owner)
+- [x] 3c. Apartment rooms with photos (asked for by the owner)
 - [ ] 4. Client statement and payment receipts
 - [ ] 5. WhatsApp reminders
 - [ ] 6. Backup export
@@ -28,6 +29,16 @@ One feature at a time, with the owner's review after each:
 - [ ] Before removing demo data: show the owner the list, take a backup and wait for approval
 
 ## Completed
+
+### 2026-12-26: Apartment rooms with photos (branch `feature/finance-phase-1`)
+
+- [x] `/projects/<id>/rooms/`: add a room by a ready name or a typed one, tap its place on the model, upload several photos at once, choose the type (قبل البدء، أثناء الشغل، التصميم، بعد التسليم), the cover, the order and what the client sees
+- [x] Client: pressing a room opens its photos, with swiping and arrows. A room with no visible photos is not mentioned; photos without a room stay in a gallery below
+- [x] Migrations projects 0004 and 0005: each photo that had a label on the model became a room. Compared with the backup: no photo or old row changed
+- [x] Deleting a room keeps its photos; a photo cannot be put in another project's room
+- [x] Checked in Chrome at phone width; 13 new tests, 164 in total
+- [ ] Not tested on the owner's iPhone
+- [ ] Later, if the owner wants: before and after comparison per room, room status, client comments
 
 ### 2026-12-26: Reading receipt photos (branch `feature/finance-phase-1`)
 

@@ -12,6 +12,7 @@ A web platform for 3DECOR interior design and finishing: an Arabic (RTL) workspa
 - Projects: add, edit, search and filter by status. Each project has stages with budgets, a payment schedule, images, and three tabs: Overview, Financial transactions and Project images.
 - Creating a project can create the client's account in the same step. The username is suggested from the client's name, for example `ahmeddarwesh`, and is made unique automatically (`ahmeddarwesh2`). A random password is shown **once** after saving.
 - Clients: list, details, edit, deactivate and reset password (the new password is again shown once).
+- Apartment rooms: on the project's "غرف الشقة" page the engineer adds rooms, places them on the model and uploads photos for each, with a type, a cover and an order. The client presses a room to see its shared photos.
 - Payments: cash, bank transfer, cheque or other; types deposit, installment, progress payment, final payment or other; optional receipt (image or PDF).
 - Expenses: an item (بند) such as plumbing or painting, a type (materials, labor, transport, equipment or other) and a description with tap-to-fill suggestions, optionally linked to a project stage.
 - Transactions page with filters (project, payment or expense, category, date range, text) and a details page for each transaction.

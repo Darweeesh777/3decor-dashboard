@@ -170,20 +170,43 @@ class Installment(models.Model):
         return ORDINALS[self.order] if self.order < len(ORDINALS) else str(self.order + 1)
 
 
+class Room(models.Model):
+    """A room of the apartment. The client opens it from its place on the model and sees its photos."""
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="rooms")
+    name = models.CharField("اسم الغرفة", max_length=60)
+    # Where its label sits on the apartment model, in %. Empty: the room is offered as a button under the model.
+    x = models.FloatField(null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(100)])
+    y = models.FloatField(null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(100)])
+    order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["order", "id"]
+        constraints = [models.UniqueConstraint(fields=["project", "name"], name="one_room_name_per_project")]
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def placed(self):
+        return self.x is not None and self.y is not None
+
+
 class ProjectImage(models.Model):
+    class Kind(models.TextChoices):
+        BEFORE = "before", "قبل البدء"
+        PROGRESS = "progress", "أثناء الشغل"
+        DESIGN = "design", "التصميم"
+        AFTER = "after", "بعد التسليم"
+
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="images")
     image = models.ImageField("الصورة", upload_to=project_upload, validators=[validate_image])
     caption = models.CharField("الوصف", max_length=120, blank=True)
     shared_with_client = models.BooleanField("تظهر للعميل", default=True)
-    # Optional position (in %) of a room label on the apartment model, for the client's room tour.
-    hotspot_x = models.FloatField(null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(100)])
-    hotspot_y = models.FloatField(null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(100)])
-    order = models.PositiveSmallIntegerField(default=0)
+    room = models.ForeignKey(Room, verbose_name="الغرفة", on_delete=models.SET_NULL, null=True, blank=True, related_name="images")
+    kind = models.CharField("نوع الصورة", max_length=8, choices=Kind.choices, blank=True)
+    order = models.PositiveSmallIntegerField(default=0)  # the first photo of a room is its cover
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["order", "-created_at"]
-
-    @property
-    def has_hotspot(self):
-        return self.hotspot_x is not None and self.hotspot_y is not None

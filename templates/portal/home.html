@@ -50,18 +50,25 @@
 
 {% if tour %}
 <section class="dark"><div class="wrap">
-  <h2>تجوّل في شقتك</h2><p class="lab">اختر غرفة لترى كيف ستكون عند التسليم</p>
+  <h2>تجوّل في شقتك</h2><p class="lab">اختر غرفة لترى صورها</p>
   <div class="rm" style="margin-top:24px">
     <div class="house" style="margin:0" role="img" aria-label="مجسم الشقة">
       <div class="m done" style="--img:url('{{ house.done }}')"></div>
-      {% for im in tour %}<button type="button" class="hot" style="left:{{ im.hotspot_x|stringformat:".2f" }}%;top:{{ im.hotspot_y|stringformat:".2f" }}%" data-room="{{ im.image.url }}" data-caption="{{ im.caption }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">{{ im.caption|default:"غرفة" }}</button>{% endfor %}
+      {% for t in tour %}{% if t.room.placed %}<button type="button" class="hot" style="left:{{ t.room.x|stringformat:".2f" }}%;top:{{ t.room.y|stringformat:".2f" }}%" data-room="{{ t.room.pk }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">{{ t.room.name }}</button>{% endif %}{% endfor %}
     </div>
-    <div class="rp" id="rp" style="background-image:url('{{ first_tour.image.url }}')"><span class="cap">{{ first_tour.caption }}</span></div>
+    <div>
+      <div class="rp" id="rp"><div class="slides" tabindex="0" aria-label="صور الغرفة">{% for im in tour.0.images %}<button type="button" data-lb="{{ im.image.url }}" aria-label="كبّر الصورة {{ im.caption }}"><img src="{{ im.image.url }}" alt="{{ im.caption|default:tour.0.room.name }}" {% if not forloop.first %}loading="lazy"{% endif %}>{% if im.kind %}<em>{{ im.get_kind_display }}</em>{% endif %}</button>{% endfor %}</div>
+        <span class="cap" aria-live="polite">{{ tour.0.room.name }}</span>
+        <div class="turn"{% if tour.0.images|length < 2 %} hidden{% endif %}><button type="button" data-turn="-1" dir="ltr" aria-label="الصورة السابقة">›</button><b dir="ltr">1 / {{ tour.0.images|length }}</b><button type="button" data-turn="1" dir="ltr" aria-label="الصورة التالية">‹</button></div></div>
+      <div class="room-list">{% for t in tour %}{% if not t.room.placed %}<button type="button" class="hot" data-room="{{ t.room.pk }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">{{ t.room.name }}</button>{% endif %}{% endfor %}</div>
+    </div>
   </div>
+  {{ tour_data|json_script:"tour-data" }}
 </div></section>
-{% elif images %}
+{% endif %}
+{% if images %}
 <section class="dark"><div class="wrap">
-  <h2>صور شقتك</h2><p class="lab">التصميم المعتمد وصور من الموقع</p>
+  <h2>{% if tour %}صور تانية{% else %}صور شقتك{% endif %}</h2><p class="lab">التصميم المعتمد وصور من الموقع</p>
   <div class="gal">{% for im in images %}<button type="button" style="background-image:url('{{ im.image.url }}')" data-lb="{{ im.image.url }}" aria-label="كبّر الصورة {{ im.caption }}">{% if im.caption %}<span>{{ im.caption }}</span>{% endif %}</button>{% endfor %}</div>
 </div></section>
 {% endif %}

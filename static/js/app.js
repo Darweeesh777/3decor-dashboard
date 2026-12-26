@@ -84,14 +84,26 @@ if (hero) {
 }
 
 /* ---------- room tour ---------- */
-document.addEventListener('click', e => {
-  const b = e.target.closest('[data-room]');
-  if (!b) return;
-  $$('.hot').forEach(x => x.setAttribute('aria-pressed', x === b));
-  const rp = $('#rp');
-  rp.style.backgroundImage = `url("${b.dataset.room}")`;
-  $('.cap', rp).textContent = b.dataset.caption || '';
-});
+const rp = $('#rp');
+if (rp) {
+  const tour = JSON.parse($('#tour-data').textContent), strip = $('.slides', rp), turn = $('.turn', rp);
+  const at = () => Math.round(Math.abs(strip.scrollLeft) / strip.clientWidth);
+  const count = () => { const n = strip.children.length, i = Math.min(at(), n - 1); turn.hidden = n < 2; $('b', turn).textContent = `${i + 1} / ${n}`; $('[data-turn="-1"]', turn).disabled = !i; $('[data-turn="1"]', turn).disabled = i === n - 1; };
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-room]'), step = e.target.closest('[data-turn]');
+    if (b) {
+      $$('[data-room]').forEach(x => x.setAttribute('aria-pressed', x === b));
+      strip.innerHTML = tour[b.dataset.room].map((p, i) => `<button type="button" data-lb="${esc(p.url)}" aria-label="كبّر الصورة ${esc(p.caption)}"><img src="${esc(p.url)}" alt="${esc(p.caption || b.textContent)}"${i ? ' loading="lazy"' : ''}>${p.kind ? `<em>${esc(p.kind)}</em>` : ''}</button>`).join('');
+      strip.scrollLeft = 0; $('.cap', rp).textContent = b.textContent; count();
+    }
+    if (step) {
+      const next = strip.children[at() + +step.dataset.turn];
+      if (next) strip.scrollTo({ left: next.offsetLeft, behavior: 'smooth' });
+    }
+  });
+  strip.addEventListener('scroll', count, { passive: true });
+  count();
+}
 
 /* ---------- lightbox ---------- */
 const lb = $('#lb');
@@ -290,6 +302,22 @@ async function shrink(file) {
     return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
   } catch (_) { return file; /* the server checks it anyway */ } finally { URL.revokeObjectURL(url); }
 }
+/* several photos for a room or a project */
+document.addEventListener('change', e => {
+  const i = e.target;
+  if (!i.matches?.('input[type=file][data-shrink]') || !i.files.length) return;
+  const f = i.form, label = $('.fname', i.closest('label')), chosen = [...i.files], first = chosen[0];
+  const work = (async () => {
+    const d = new DataTransfer();
+    for (const [n, file] of chosen.entries()) { label.textContent = `جارٍ التجهيز ${n + 1} من ${chosen.length}…`; d.items.add(await shrink(file)); } // one at a time: phones run out of memory
+    if (i.files[0] !== first) return; // chose again meanwhile
+    i.files = d.files;
+    const mb = [...d.files].reduce((s, x) => s + x.size, 0) / 1048576;
+    label.textContent = `${chosen.length > 1 ? chosen.length + ' صور جاهزة' : 'الصورة جاهزة'} (${mb.toFixed(1)} م.ب)`;
+  })();
+  const all = Promise.all([shrinking.get(f), work]).then(() => { if (shrinking.get(f) === all) shrinking.delete(f); });
+  shrinking.set(f, all);
+});
 /* ---------- read a receipt photo in the browser (Tesseract, self-hosted) and fill the card ---------- */
 /* Evens out shadows: every pixel is compared with the brightness around it. */
 async function evenLight(file) {
@@ -415,14 +443,14 @@ document.addEventListener('click', e => {
   const r = m.getBoundingClientRect();
   const x = ((e.clientX - r.left) / r.width * 100).toFixed(1), y = ((e.clientY - r.top) / r.height * 100).toFixed(1);
   const f = document.getElementById(m.dataset.place);
-  f.querySelector('[name="hotspot_x"]').value = x; f.querySelector('[name="hotspot_y"]').value = y;
+  f.querySelector('[name="x"]').value = x; f.querySelector('[name="y"]').value = y;
   const dot = m.querySelector('.hot'); dot.hidden = false; dot.style.left = x + '%'; dot.style.top = y + '%';
 });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-clear-spot]');
   if (!b) return;
   const f = document.getElementById(b.dataset.clearSpot);
-  f.querySelector('[name="hotspot_x"]').value = ''; f.querySelector('[name="hotspot_y"]').value = '';
+  f.querySelector('[name="x"]').value = ''; f.querySelector('[name="y"]').value = '';
   const dot = f.querySelector('.hot'); if (dot) dot.hidden = true;
 });
 

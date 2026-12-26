@@ -80,6 +80,7 @@
     <aside class="stack">
       <section class="panel d"><fieldset>
         <legend>الصور</legend>
+        {% if project %}<a class="btn sec" href="{% url 'project_rooms' project.pk %}" style="margin-bottom:16px">صور الغرف والمجسم</a><p class="section-note">احفظ تعديلاتك هنا الأول، لأن الزرار بيفتح صفحة تانية.</p>{% endif %}
         <div class="preview" id="cover-preview" {% if form.instance.cover_image %}style="background-image:url('{{ form.instance.cover_image.url }}')"{% endif %}>{% if not form.instance.cover_image %}معاينة صورة الغلاف{% endif %}</div>
         {% include "partials/field.html" with field=form.cover_image preview="cover-preview" %}
         {% include "partials/field.html" with field=form.before_image %}

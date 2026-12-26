@@ -21,14 +21,19 @@ def home(request):
     if project is None:
         return render(request, "portal/empty.html")
     images = list(project.images.filter(shared_with_client=True))
-    tour = [i for i in images if i.has_hotspot]
+    in_room = {}
+    for im in images:
+        in_room.setdefault(im.room_id, []).append(im)
+    # Only rooms with something to show; a room whose photos are all hidden is not mentioned at all.
+    tour = [{"room": r, "images": in_room[r.pk]} for r in project.rooms.all() if r.pk in in_room]
     stage_rows = project.stage_progress()
     return render(request, "portal/home.html", {
         "project": project, "projects": projects,
         "s": services.client_summary(project),
         "schedule": services.installment_schedule(project),
         "next": services.next_installment(project),
-        "images": images, "tour": tour, "first_tour": tour[0] if tour else None,
+        "images": in_room.get(None, []) if tour else images, "tour": tour,
+        "tour_data": {t["room"].pk: [{"url": i.image.url, "caption": i.caption, "kind": i.get_kind_display()} for i in t["images"]] for t in tour},
         "house": house_context(project, 0),
         "before": image_url(project, "before_image"),
         "after": image_url(project, "cover_image"),

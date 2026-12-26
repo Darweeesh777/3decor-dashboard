@@ -1,0 +1,14 @@
+{% comment %}One photo in the rooms page. im, kinds, rooms, in_room (order buttons), first (is the cover).{% endcomment %}
+<li class="ph-card">
+  <button type="button" class="thumb" style="background-image:url('{{ im.image.url }}')" data-lb="{{ im.image.url }}" aria-label="كبّر الصورة {{ im.caption }}">{% if first %}<span>الغلاف</span>{% endif %}{% if im.kind %}<span>{{ im.get_kind_display }}</span>{% endif %}{% if not im.shared_with_client %}<span class="off">مخفية عن العميل</span>{% endif %}</button>
+  {% if in_room %}<form class="acts" method="post" action="{% url 'image_move' im.pk %}">{% csrf_token %}<input type="hidden" name="back" value="rooms">
+      {% if not first %}<button class="btn sec sm" name="to" value="first">غلاف</button><button class="btn sec sm" name="to" value="up" aria-label="قدّم الصورة">قدّم</button>{% endif %}{% if not last %}<button class="btn sec sm" name="to" value="down" aria-label="أخّر الصورة">أخّر</button>{% endif %}</form>{% endif %}
+  <details class="ph-edit"><summary>تعديل</summary><form method="post" action="{% url 'image_edit' im.pk %}" class="form">{% csrf_token %}<input type="hidden" name="back" value="rooms">
+    <label>النوع<select name="kind"><option value="">من غير نوع</option>{% for v, l in kinds %}<option value="{{ v }}"{% if v == im.kind %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+    <label>الغرفة<select name="room"><option value="">من غير غرفة</option>{% for r in rooms %}<option value="{{ r.pk }}"{% if r.pk == im.room_id %} selected{% endif %}>{{ r.name }}</option>{% endfor %}</select></label>
+    <label>الوصف <small>(اختياري)</small><input name="caption" value="{{ im.caption }}" maxlength="120"></label>
+    <label class="check"><input type="checkbox" name="shared_with_client"{% if im.shared_with_client %} checked{% endif %}> تظهر للعميل</label>
+    <button class="btn dk sm" type="submit">حفظ</button>
+  </form>
+    <form method="post" action="{% url 'image_delete' im.pk %}" data-confirm="حذف الصورة دي نهائيًا؟">{% csrf_token %}<input type="hidden" name="back" value="rooms"><button class="btn danger sm" type="submit">حذف الصورة</button></form></details>
+</li>
