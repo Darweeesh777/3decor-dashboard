@@ -11,6 +11,11 @@ class ProjectName:
     client: str
 
 
+# The reasons a parser gives when the text says nothing at all about a field. An unclear mention needs another reason:
+# quick entry fills these two in by itself (today, cash), but never something the engineer said unclearly.
+NOT_MENTIONED = {"date": "التاريخ مش مذكور.", "method": "طريقة الدفع مش مذكورة."}
+
+
 @dataclass(frozen=True)
 class ParseContext:
     """Everything a parser may know. `today` is the date in Cairo; `keywords` maps a word to a category

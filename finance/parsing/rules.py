@@ -8,7 +8,7 @@ from datetime import date, timedelta
 
 from projects.formatting import CENT
 
-from .base import Draft, EntryParser
+from .base import NOT_MENTIONED, Draft, EntryParser
 from .names import CREW, SKIP, TITLES, Mention, NameIndex
 from .numbers import CURRENCY, ONES, SHORT, read_number
 from .text import normalize, tokenize, variants, without_al
@@ -40,9 +40,15 @@ MONTHS = {"يناير": 1, "فبراير": 2, "مارس": 3, "ابريل": 4, "�
           "اكتوبر": 10, "نوفمبر": 11, "ديسمبر": 12}
 DAYS = {"الاتنين": 0, "التلات": 1, "الاربع": 2, "الاربعاء": 2, "الخميس": 3, "الجمعه": 4, "السبت": 5, "الاحد": 6}
 
+# Said, but not enough to know the day or the method.
+VAGUE = {
+    "date": ({"اسبوع", "شهر", "سنه", "ماضي", "فات", "فاتت", "بكره", "بكرا"} | set(MONTHS) | set(DAYS), "التاريخ مش واضح. اختاره."),
+    "method": ({"فيزا", "كارت", "كريديت", "اجل", "تقسيط"}, "طريقة الدفع مش واضحة. اختارها."),
+}
+
 NEEDED = {
     "kind": "حدد: مصروف ولا دفعة من العميل؟", "amount": "اكتب المبلغ.", "project": "اختار المشروع.", "item": "اختار البند.", "category": "اختار النوع: خامات ولا مصنعية؟",
-    "payment_type": "اختار نوع الدفعة.", "date": "التاريخ مش مذكور.", "method": "طريقة الدفع مش مذكورة.",
+    "payment_type": "اختار نوع الدفعة.", **NOT_MENTIONED,
 }
 
 
@@ -86,6 +92,12 @@ class RuleParser(EntryParser):
                     header = entries
                 continue
             drafts += self._drafts(entries, header)
+        for name, (words, reason) in VAGUE.items():
+            if any(t.role == "name_or_date" and name == "date" or t.role in ("", "not_done") and any(v in words or without_al(v) in words for v in variants(t.norm))
+                   for s in sentences for t in s):
+                for d in drafts:
+                    if d.issues.get(name) == NOT_MENTIONED[name]:
+                        d.issues[name] = reason
         return drafts
 
     # ------------------------------------------------------------ labels

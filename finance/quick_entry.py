@@ -11,6 +11,7 @@ from projects.models import Project
 from .activity import create_transaction
 from .models import ActivityLog, CategoryKeyword, Expense, ExpenseItem, Method, Payment, QuickEntrySubmission
 from .parsing import ParseContext, ProjectName, get_parser
+from .parsing.base import NOT_MENTIONED
 
 MAX_TEXT = 2000
 MAX_DRAFTS = 20
@@ -86,7 +87,13 @@ def parse_text(text):
         keywords={k.key: k.category for k in words if k.category},
         items={k.key: k.item_id for k in words if k.item_id},
     )
-    return get_parser().parse(text, context)
+    drafts = get_parser().parse(text, context)
+    for d in drafts:  # the owner's choice: what was not mentioned is today and cash; what was unclear stays empty
+        for name, value in (("date", context.today), ("method", Method.CASH.value)):
+            if d.issues.get(name) == NOT_MENTIONED[name]:
+                setattr(d, name, value)
+                del d.issues[name]
+    return drafts
 
 
 def forms_for(drafts):

@@ -15,7 +15,7 @@ A web platform for 3DECOR interior design and finishing: an Arabic (RTL) workspa
 - Payments: cash, bank transfer, cheque or other; types deposit, installment, progress payment, final payment or other; optional receipt (image or PDF).
 - Expenses: an item (بند) such as plumbing or painting, a type (materials, labor, transport, equipment or other) and a description with tap-to-fill suggestions, optionally linked to a project stage.
 - Transactions page with filters (project, payment or expense, category, date range, text) and a details page for each transaction.
-- Quick entry: type or dictate one sentence, for example `صرفت 3500 جنيه أسمنت ورمل لشقة التجمع و1200 للسباك`, review the draft cards, then confirm. Local rules, no AI service. The words that decide the category can be edited.
+- Quick entry: type or dictate one sentence, for example `صرفت 3500 جنيه أسمنت ورمل لشقة التجمع و1200 للسباك`, review the draft cards, then confirm. A date or payment method that is not mentioned becomes today and cash. Local rules, no AI service. The words that decide the category can be edited.
 - Items page: add, rename or delete items, suggested descriptions and quick entry words. The project page shows spending per item.
 - Company fee per project: a percentage worked out from the project's expenses, or a fixed amount that is recorded as ordinary expenses.
 - Activity history: a read-only page showing who added, edited or deleted a payment or expense, when, and the old and new values. Filter by project, user or date.
@@ -94,7 +94,7 @@ Client accounts are then created from the add-project page.
 .venv\Scripts\python manage.py test
 ```
 
-126 tests cover:
+128 tests cover:
 
 - sign-in and sign-out, and redirects by role
 - creating a project with an automatic client account, unique usernames and the one-time password

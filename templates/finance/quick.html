@@ -5,7 +5,7 @@
 <main class="page"><div class="wrap" style="max-width:760px">
   <div class="crumb"><a href="{% url 'transactions' %}">الحركات المالية</a></div>
   {% if cards %}
-  <div class="page-head"><div><h1>راجع قبل التسجيل</h1><p>مفيش حاجة اتسجلت لسه. الخانات البرتقالي ناقصة أو مش واضحة.</p></div></div>
+  <div class="page-head"><div><h1>راجع قبل التسجيل</h1><p>مفيش حاجة اتسجلت لسه. الخانات البرتقالي ناقصة أو مش واضحة. لو ما ذكرتش التاريخ أو طريقة الدفع، بنكتب النهارده ونقدي.</p></div></div>
   <blockquote class="said">{{ text }}</blockquote>
   <form method="post" action="{% url 'quick_confirm' %}" id="drafts" novalidate>
     {% csrf_token %}<input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="count" value="{{ cards|length }}"><input type="hidden" name="text" value="{{ text }}">

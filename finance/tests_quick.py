@@ -1,7 +1,9 @@
 import re
-from datetime import date, datetime, timezone as tz
+from datetime import date, datetime, timedelta, timezone as tz
 from decimal import Decimal
 from unittest import mock
+
+from django.utils import timezone
 
 from projects.tests_base import DecorTestCase
 
@@ -43,8 +45,25 @@ class DraftTests(QuickTestCase):
         self.assertEqual((Expense.objects.count(), ActivityLog.objects.count(), QuickEntrySubmission.objects.count()), (0, 0, 0))
 
     def test_missing_fields_are_highlighted(self):
-        card = self.send().context["cards"][0]
-        self.assertEqual({f.name for f, note in card.cells() if note}, {"date", "method"})
+        card = self.send("صرفت 3500").context["cards"][0]
+        self.assertEqual({f.name for f, note in card.cells() if note}, {"project", "item", "category"})
+
+    def test_unmentioned_date_and_method_are_today_and_cash(self):
+        today = timezone.localdate()
+        for text in (TEXT, "استلمت 5000 قسط", "صرفت 500 نقل، 300 بوفيه"):
+            for d in parse_text(text):
+                self.assertEqual((d.date, d.method, {"date", "method"} & d.issues.keys()), (today, "cash", set()), text)
+        d = parse_text("صرفت 500 نقل امبارح تحويل")[0]
+        self.assertEqual((d.date, d.method), (today - timedelta(days=1), "bank"))
+
+    def test_unclear_date_or_method_stays_empty(self):
+        for text in ("صرفت 500 نقل الأسبوع اللي فات", "صرفت 500 نقل الخميس", "صرفت 500 نقل في نوفمبر", "هدفع بكره 500 نقل", "الشهر الماضي:\nنقل 500", "صرفت 500 نقل 31/2",
+                     "صرفت 500 نقل 15/12/2099"):
+            d = parse_text(text)[-1]
+            self.assertEqual((d.date, d.method, "date" in d.issues), (None, "cash", True), text)
+        for text in ("صرفت 500 نقل فيزا", "صرفت 500 نقل كاش وتحويل"):
+            d = parse_text(text)[0]
+            self.assertEqual((d.method, "method" in d.issues, d.date), ("", True, timezone.localdate()), text)
 
     def test_unknown_project_is_empty_and_named(self):
         r = self.send("صرفت 500 نقل لشقة مدينتي")
