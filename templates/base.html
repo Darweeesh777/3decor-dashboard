@@ -23,6 +23,7 @@
       {% elif user.is_client %}
         <a href="{% url 'portal_home' %}" {% if nav == 'mine' %}aria-current="page"{% endif %}>مشروعي</a>
         <a href="{% url 'portal_payments' %}" {% if nav == 'pays' %}aria-current="page"{% endif %}>دفعاتي</a>
+        {% if project.show_spending %}<a href="{% url 'portal_spending' %}{% if projects|length > 1 %}?p={{ project.pk }}{% endif %}" {% if nav == 'spending' %}aria-current="page"{% endif %}>المصروفات</a>{% endif %}
       {% endif %}
     </nav>
     {% if user.is_authenticated %}
@@ -60,6 +61,7 @@
 <nav class="tabs" aria-label="التنقل">
   <a href="{% url 'portal_home' %}{% if project and projects|length > 1 %}?p={{ project.pk }}{% endif %}" {% if nav == 'mine' %}aria-current="page"{% endif %}>مشروعي</a>
   <a href="{% url 'portal_payments' %}{% if project and projects|length > 1 %}?p={{ project.pk }}{% endif %}" {% if nav == 'pays' %}aria-current="page"{% endif %}>دفعاتي</a>
+  {% if project.show_spending %}<a href="{% url 'portal_spending' %}{% if projects|length > 1 %}?p={{ project.pk }}{% endif %}" {% if nav == 'spending' %}aria-current="page"{% endif %}>المصروفات</a>{% endif %}
 </nav>
 {% endif %}
 

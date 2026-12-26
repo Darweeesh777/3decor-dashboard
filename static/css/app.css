@@ -406,3 +406,5 @@ footer{background:var(--ink);color:var(--dm);padding:22px 0;font-size:15px}
 .st-row summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--mut);font-size:15px;text-decoration:underline;text-underline-offset:4px}
 .st-row details[open]{flex:1 1 100%}.st-row .form{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding-bottom:8px}.st-row .form label{flex:0 1 180px}
 .suggest{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;background:var(--soft);border-radius:var(--r);padding:12px 16px;margin-bottom:8px}
+/* what was spent, for the client */
+.spend{margin-bottom:10px}.item.spend summary{display:grid;grid-template-columns:1fr auto;gap:8px 16px}.spend summary .bar{grid-column:1/-1;height:8px}.spend summary .bar i{background:var(--or)}.spend .due{margin-top:12px}.spend .due li span{overflow-wrap:anywhere}

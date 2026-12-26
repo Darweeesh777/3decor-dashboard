@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}المصروفات{% endblock %}
+{% block header_class %}solid{% endblock %}
+{% block body %}
+<main class="page"><div class="wrap" style="max-width:900px">
+  <div class="page-head"><div><h1>المصروفات</h1><p>{{ project.name }}</p></div>
+    {% if projects|length > 1 %}<div class="pick-project">{% for p in projects %}<a class="btn {% if p.pk == project.pk %}dk{% else %}sec{% endif %} sm" href="?p={{ p.pk }}">{{ p.name }}</a>{% endfor %}</div>{% endif %}</div>
+  {% if spending.items %}
+  <div class="stats"><div class="stat hi"><span>إجمالي المصروف على مشروعك</span><b class="f">{{ spending.total|money }}</b><span>{{ spending.count }} عملية</span></div></div>
+  <p class="mut" style="margin:24px 0 12px">اضغط على أي بند لترى تفاصيله.</p>
+  {% for g in spending.items %}
+  <details class="panel item spend">
+    <summary><span>{{ g.name }}</span><b class="f">{{ g.total|money }}</b><span class="bar" aria-hidden="true"><i style="width:{{ g.pct|stringformat:".1f" }}%"></i></span></summary>
+    <ul class="due">{% for r in g.rows %}<li><span>{{ r.text }}</span><b>{{ r.amount|money }}</b><small>{{ r.date|ardate }}</small></li>{% endfor %}</ul>
+  </details>
+  {% endfor %}
+  {% else %}{% include "partials/empty.html" with title="لا توجد مصروفات مسجلة بعد" text="ستظهر هنا فور تسجيلها من فريق 3DECOR." %}{% endif %}
+</div></main>
+{% endblock %}

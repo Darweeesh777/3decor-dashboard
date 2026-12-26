@@ -21,7 +21,7 @@ class ProjectBaseForm(forms.ModelForm):
     class Meta:
         model = Project
         fields = ["name", "address", "area", "contract_value", "fee_type", "fee_percent", "start_date", "expected_end_date",
-                  "status", "progress",
+                  "status", "progress", "show_spending",
                   "cover_image", "before_image", "model_raw", "model_done", "notes"]
         widgets = {
             "name": forms.TextInput(attrs={"placeholder": "مثال: شقة التجمع الخامس"}),
@@ -67,6 +67,7 @@ class ProjectCreateForm(ProjectBaseForm):
                                       widget=forms.TextInput(attrs={"dir": "ltr", "autocapitalize": "none", "spellcheck": "false", "placeholder": "ahmeddarwesh"}))
     client_phone = forms.CharField(label="هاتف العميل", max_length=32, required=False, widget=forms.TextInput(attrs={"dir": "ltr", "inputmode": "tel"}))
     existing_client = forms.ModelChoiceField(label="اختر العميل", queryset=User.objects.none(), required=False, empty_label="—")
+    show_spending = forms.BooleanField(label="العميل يشوف المصروفات", required=False, initial=True)
     create_schedule = forms.BooleanField(label="إنشاء جدول دفعات (25٪ ، 25٪ ، 20٪ ، 20٪ ، 10٪) حتى التسليم", required=False, initial=True)
 
     class Meta(ProjectBaseForm.Meta):

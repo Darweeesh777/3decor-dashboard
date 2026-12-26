@@ -31,6 +31,13 @@ One feature at a time, with the owner's review after each:
 
 ## Completed
 
+### 2026-12-26: Spending page for the client (branch `feature/finance-phase-1`)
+
+- [x] `/me/spending/`: total spent, then each item with its entries (text, date, amount). Asked for by the owner, replacing the earlier rule that clients never see expenses
+- [x] A switch per project in its edit page. Existing projects without a contract value were opened by migration projects 0008; a closed page returns 404
+- [x] Notes, expense receipts, payment method, net cash and the company percentage stay hidden
+- [x] 3 new tests, 177 in total; checked at phone width
+
 ### 2026-12-26: Balance after the supervision percentage (branch `feature/finance-phase-1`)
 
 - [x] For a project with a percentage, the project header shows what is left after it, next to the net cash figure; clients do not see it

@@ -4,7 +4,7 @@ NAV_SECTIONS = {
     "transactions": "money", "txn_new": "money", "txn_detail": "money", "txn_edit": "money", "finance_settings": "money", "activity_log": "money",
     "quick_entry": "money", "quick_confirm": "money", "keywords": "money", "no_receipt": "money", "receipt_entry": "money",
     "clients": "clients", "client_new": "clients", "client_detail": "clients", "client_edit": "clients",
-    "portal_home": "mine", "portal_payments": "pays",
+    "portal_home": "mine", "portal_payments": "pays", "portal_spending": "spending",
 }
 
 

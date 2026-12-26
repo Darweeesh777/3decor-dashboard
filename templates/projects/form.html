@@ -30,6 +30,10 @@
             <p class="help" data-fee="fixed">كل ما تاخد مبلغ، سجّله كمصروف عادي من بند «تصميم وإشراف».</p>
             <p class="help">العميل مش بيشوف الاختيار ده.</p>
           </div>
+          <div class="span">
+            <label class="check">{{ form.show_spending }} {{ form.show_spending.label }}</label>
+            <p class="help">صفحة عند العميل فيها كل مصروف: البند والبيان والتاريخ والمبلغ. ملاحظاتك والإيصالات ونسبة الربح مابتظهرش. لو فيه قيمة تعاقد، هيقدر يعرف الفرق بينها وبين المصروف.</p>
+          </div>
           {% include "partials/field.html" with field=form.start_date %}
           {% include "partials/field.html" with field=form.expected_end_date %}
           {% include "partials/field.html" with field=form.status %}

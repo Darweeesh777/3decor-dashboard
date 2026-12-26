@@ -82,6 +82,21 @@ def client_summary(project):
     return {k: s[k] for k in ("contract", "collected", "remaining", "paid_pct")}
 
 
+def client_spending(project):
+    """What a client may see of the spending, when the engineer allows it for the project: item, text, date and amount.
+
+    Plain values only, so notes, receipts, payment method and the company's percentage cannot reach the page."""
+    groups = {}
+    for e in project.expenses.select_related("item").order_by("-date", "-id"):
+        g = groups.setdefault(e.item_id, {"name": e.item.name if e.item_id else "أخرى", "total": ZERO, "rows": []})
+        g["total"] += e.amount
+        g["rows"].append({"date": e.date, "text": e.label, "amount": e.amount})
+    items = sorted(groups.values(), key=lambda g: -g["total"])
+    for g in items:
+        g["pct"] = float(g["total"] / items[0]["total"] * 100)
+    return {"items": items, "total": sum((g["total"] for g in items), ZERO), "count": sum(len(g["rows"]) for g in items)}
+
+
 def company_summary():
     collected = Payment.objects.aggregate(t=Sum("amount"))["t"] or ZERO
     spent = Expense.objects.aggregate(t=Sum("amount"))["t"] or ZERO

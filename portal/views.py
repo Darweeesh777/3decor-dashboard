@@ -1,4 +1,6 @@
-"""Client portal. Every query here is scoped to request.user; expenses and net figures never leave the server."""
+"""Client portal. Every query here is scoped to request.user. Expenses appear only on the spending page, and only for
+projects where the engineer allowed it; net figures and the company's percentage never leave the server."""
+from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 
 from accounts.decorators import client_required
@@ -51,4 +53,17 @@ def payments(request):
         "schedule": services.installment_schedule(project),
         "next": services.next_installment(project),
         "payments": project.payments.order_by("-date", "-id"),
+    })
+
+
+@client_required
+def spending(request):
+    project, projects = _client_project(request)
+    if project is None:
+        return render(request, "portal/empty.html")
+    if not project.show_spending:
+        raise Http404
+    return render(request, "portal/spending.html", {
+        "project": project, "projects": [p for p in projects if p.show_spending],
+        "spending": services.client_spending(project),
     })

@@ -64,6 +64,7 @@ class Project(models.Model):
     before_image = models.ImageField("صورة الموقع قبل البدء", upload_to=project_upload, blank=True, validators=[validate_image])
     model_raw = models.ImageField("مجسم الشقة قبل التشطيب", upload_to=project_upload, blank=True, validators=[validate_image])
     model_done = models.ImageField("مجسم الشقة بعد التشطيب", upload_to=project_upload, blank=True, validators=[validate_image])
+    show_spending = models.BooleanField("العميل يشوف المصروفات", default=False)
     notes = models.TextField("ملاحظات", blank=True)
     is_demo = models.BooleanField(default=False)
     created_at = models.DateTimeField("تاريخ الإنشاء", auto_now_add=True)

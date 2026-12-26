@@ -30,7 +30,7 @@ A web platform for 3DECOR interior design and finishing: an Arabic (RTL) workspa
 
 - My project: progress, a before and after slider, the room tour, stages completed and remaining, the contract value, the amount paid and the next payment.
 - My payments: what was paid, the payment schedule, and the remaining balance.
-- Clients never see expenses, profit, the company fee, internal costs or other clients. Their uploaded files are also protected: every file goes through a permission check.
+- Clients see a project's spending (item, text, date, amount) only when the engineer switches it on for that project. They never see notes, expense receipts, profit, the company percentage or other clients. Their uploaded files are also protected: every file goes through a permission check.
 
 ## How the numbers are calculated
 
@@ -109,7 +109,7 @@ Client accounts are then created from the add-project page.
 - the quick-entry parser (44 Egyptian Arabic sentences), draft confirmation and saving only once
 - money display with and without piasters
 - the activity history: recording, filters, permissions and protection from changes
-- the client seeing only their own project and never expenses
+- the client seeing only their own project, and spending only where it is switched on
 - protected files and password reset
 
 ## Production build
