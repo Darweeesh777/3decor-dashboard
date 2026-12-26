@@ -1,8 +1,10 @@
 import uuid
 
+from django.conf import settings
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import Count, Max, ProtectedError
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -12,7 +14,7 @@ from projects.formatting import format_amount
 
 from .forms import ItemForm, KeywordForm, PhraseForm
 from .models import CategoryKeyword, Expense, ExpenseItem, ItemPhrase, QuickEntrySubmission
-from .quick_entry import MAX_DRAFTS, MAX_TEXT, QuickTextForm, bound_forms, forms_for, new_token, parse_text, save_drafts
+from .quick_entry import MAX_DRAFTS, MAX_TEXT, QuickTextForm, blank_card, bound_forms, forms_for, new_token, parse_text, receipt_fields, save_drafts
 
 
 @engineer_required
@@ -30,6 +32,20 @@ def quick_entry(request):
         else:
             ctx.update(cards=forms_for(drafts), token=new_token(), text=text)
     return render(request, "finance/quick.html", ctx)
+
+
+@engineer_required
+def receipt_entry(request):
+    """One empty card. The browser reads the photo by itself, asks `receipt_read` what the text means, and fills the card."""
+    return render(request, "finance/quick.html", {"cards": [blank_card()], "token": new_token(), "text": "", "photo": True,
+                                                  "lang_dir": settings.STATIC_URL + "vendor/tesseract"})
+
+
+@engineer_required
+@require_POST
+def receipt_read(request):
+    """Text read from a photo → card fields. Saves nothing, and the photo itself is not sent here."""
+    return JsonResponse(receipt_fields(request.POST.getlist("text")))
 
 
 @engineer_required

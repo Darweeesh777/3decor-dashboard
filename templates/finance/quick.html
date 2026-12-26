@@ -1,13 +1,13 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load static %}
 {% block title %}إدخال سريع{% endblock %}
 {% block header_class %}solid{% endblock %}
 {% block body %}
 <main class="page"><div class="wrap" style="max-width:760px">
   <div class="crumb"><a href="{% url 'transactions' %}">الحركات المالية</a></div>
   {% if cards %}
-  <div class="page-head"><div><h1>راجع قبل التسجيل</h1><p>مفيش حاجة اتسجلت لسه. الخانات البرتقالي ناقصة أو مش واضحة. لو ما ذكرتش التاريخ أو طريقة الدفع، بنكتب النهارده ونقدي، والدفعة من غير نوع بنكتبها قسط.</p></div></div>
-  <blockquote class="said">{{ text }}</blockquote>
-  <form method="post" action="{% url 'quick_confirm' %}" id="drafts" enctype="multipart/form-data" novalidate>
+  <div class="page-head"><div><h1>{% if photo %}صوّر الإيصال{% else %}راجع قبل التسجيل{% endif %}</h1><p>{% if photo %}صوّر، واستنى البيانات تتملي، وراجعها قبل التأكيد. الإيصال المطبوع بيتقرا أحسن من خط الإيد.{% else %}مفيش حاجة اتسجلت لسه. الخانات البرتقالي ناقصة أو مش واضحة. لو ما ذكرتش التاريخ أو طريقة الدفع، بنكتب النهارده ونقدي، والدفعة من غير نوع بنكتبها قسط.{% endif %}</p></div></div>
+  {% if text %}<blockquote class="said">{{ text }}</blockquote>{% endif %}
+  <form method="post" action="{% url 'quick_confirm' %}" id="drafts" enctype="multipart/form-data" novalidate{% if photo %} data-read="{% url 'receipt_read' %}" data-lib="{% static 'vendor/tesseract/tesseract.min.js' %}" data-worker="{% static 'vendor/tesseract/worker.min.js' %}" data-core="{% static 'vendor/tesseract/tesseract-core-simd-lstm.wasm.js' %}" data-lang="{{ lang_dir }}"{% endif %}>
     {% csrf_token %}<input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="count" value="{{ cards|length }}"><input type="hidden" name="text" value="{{ text }}">
     {% if has_errors %}<div class="errors" role="alert">لسه فيه خانات ناقصة، ومفيش حاجة اتسجلت. كمّل الخانات البرتقالي وراجع التحذيرات.{% if lost_files %} اختار صور الإيصالات تاني.{% endif %}</div>{% endif %}
     <div class="fill" hidden><span>املأ الناقص في كل الكروت:</span>
@@ -18,6 +18,7 @@
       <legend>{{ forloop.counter }} من {{ cards|length }}</legend>
       <label class="check skip">{{ card.skip }} ماتسجلش دي</label>
       {{ card.options }}
+      {% if photo %}{% include "finance/_card_photo.html" %}<p id="read-status" class="mut" role="status">الصورة بتتقرا على جهازك، ومش بتتبعت لأي خدمة بره.</p>{% endif %}
       <div class="fg">
       {% for f, note in card.cells %}
         <div class="field{% if note %} miss{% endif %}{% if f.name == 'project' or f.name == 'description' %} span{% endif %}" data-cell="{{ f.name }}">
@@ -28,14 +29,13 @@
         </div>
       {% endfor %}
       </div>
-      <label class="drop"><span class="ic" aria-hidden="true">📎</span><span><b class="fname" data-empty="صوّر الإيصال">صوّر الإيصال</b><br><small>اختياري، صورة أو PDF</small></span>{{ card.receipt }}</label>
-      {% for e in card.receipt.errors %}<span class="note">{{ e }}</span>{% endfor %}
+      {% if not photo %}{% include "finance/_card_photo.html" %}{% endif %}
       <div data-similar{% if has_errors %} data-told{% endif %}><input type="hidden" name="{{ card.prefix }}-similar_ok" value="{{ card.similar_ids }}"><div aria-live="polite">{% if card.similar %}{% include "finance/_similar.html" with similar=card.similar %}{% endif %}</div></div>
     </fieldset>
     {% endfor %}
     <div class="form-actions"><button class="btn pri" type="submit" data-busy="جارٍ التسجيل">تأكيد التسجيل</button><a class="btn ghost" href="{% url 'quick_entry' %}">إلغاء</a></div>
   </form>
-  <details class="again"><summary>تعديل الكلام نفسه</summary>{% include "partials/quick_box.html" %}</details>
+  {% if not photo %}<details class="again"><summary>تعديل الكلام نفسه</summary>{% include "partials/quick_box.html" %}</details>{% endif %}
   {% else %}
   <div class="page-head"><div><h1>إدخال سريع</h1><p>اكتب كذا مصروف أو دفعة في جملة واحدة.</p></div></div>
   {% include "partials/quick_box.html" %}

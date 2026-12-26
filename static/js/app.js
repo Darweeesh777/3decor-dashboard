@@ -290,6 +290,57 @@ async function shrink(file) {
     return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
   } catch (_) { return file; /* the server checks it anyway */ } finally { URL.revokeObjectURL(url); }
 }
+/* ---------- read a receipt photo in the browser (Tesseract, self-hosted) and fill the card ---------- */
+/* Evens out shadows: every pixel is compared with the brightness around it. */
+async function evenLight(file) {
+  const img = new Image(), url = URL.createObjectURL(file); img.src = url; await img.decode(); URL.revokeObjectURL(url);
+  const w = img.naturalWidth, h = img.naturalHeight;
+  const draw = (cw, ch, src) => { const c = document.createElement('canvas'); c.width = cw; c.height = ch; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, cw, ch); return [c, g]; };
+  const [page, g] = draw(w, h, img), [small] = draw(Math.ceil(w / 32), Math.ceil(h / 32), img), [, around] = draw(w, h, small);
+  const p = g.getImageData(0, 0, w, h), d = p.data, q = around.getImageData(0, 0, w, h).data;
+  for (let i = 0; i < d.length; i += 4) {
+    const v = (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) / Math.max(1, q[i] * .3 + q[i + 1] * .59 + q[i + 2] * .11);
+    d[i] = d[i + 1] = d[i + 2] = Math.max(0, Math.min(1, (v - .45) / .45)) * 255;
+  }
+  g.putImageData(p, 0, 0);
+  return page;
+}
+let reader; // loaded once, on the first photo
+const loadReader = form => reader ||= (async () => {
+  const full = u => new URL(u, location.href).href, o = form.dataset;
+  if (!window.Tesseract) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = o.lib; s.onload = ok; s.onerror = no; document.head.append(s); });
+  return Tesseract.createWorker('ara', 1, { workerPath: full(o.worker), corePath: full(o.core), langPath: full(o.lang) });
+})().catch(e => { reader = null; throw e; });
+let readTurn = 0;
+async function readReceipt(form, file) {
+  const turn = ++readTurn, status = $('#read-status'), say = t => { if (turn === readTurn) status.textContent = t; };
+  const byHand = 'اكتب البيانات بإيدك، والصورة هتتسجل مع المصروف.';
+  if (!file.type.startsWith('image/')) return say('ملف PDF مش بيتقرا. ' + byHand);
+  try {
+    say('بقرا الإيصال… أول مرة بتاخد وقت أطول.');
+    const worker = await loadReader(form), body = new URLSearchParams();
+    for (const image of [await evenLight(file), file]) body.append('text', (await worker.recognize(image, { rotateAuto: true })).data.text);
+    const r = await fetch(form.dataset.read, { method: 'POST', body, headers: { 'X-CSRFToken': $('[name=csrfmiddlewaretoken]', form).value } });
+    if (!r.ok) throw r.status;
+    const { values, notes } = await r.json();
+    if (turn !== readTurn) return;
+    let filled = 0;
+    $$('[data-cell]', form).forEach(cell => {
+      const name = cell.dataset.cell, input = $('select, input', cell);
+      if (!(name in values) && name !== 'project') return;
+      if (input.value && input.value !== input.dataset.read) return; // the engineer wrote it
+      if (name in values) {
+        input.value = input.dataset.read = values[name];
+        if (input.value) filled++;
+        input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      $('.note', cell)?.remove(); cell.classList.toggle('miss', !!notes[name]);
+      if (notes[name]) { const n = document.createElement('span'); n.className = 'note'; n.textContent = notes[name]; cell.append(n); }
+    });
+    $('[name="text"]', form).value = ('من صورة الإيصال:\n' + body.get('text')).slice(0, 2000);
+    say(filled > 1 ? 'اتملى اللي اتقرا. راجع المبلغ والتاريخ على الصورة، وكمّل البرتقالي.' : 'ماقدرتش أقرا بيانات كفاية. ' + byHand);
+  } catch (_) { say('ماقدرتش أقرا الصورة. ' + byHand); }
+}
 const shrinking = new WeakMap(); // form → promise
 document.addEventListener('change', e => {
   const i = e.target;
@@ -300,6 +351,7 @@ document.addEventListener('change', e => {
     if (i.files[0] !== chosen) return;
     if (small !== chosen) { const d = new DataTransfer(); d.items.add(small); i.files = d.files; }
     label.textContent = `تم اختيار الإيصال (${Math.max(1, Math.round(small.size / 1024))} ك.ب)`;
+    if (f.dataset.read) readReceipt(f, small);
   });
   const all = Promise.all([shrinking.get(f), work]).then(() => {
     if (shrinking.get(f) === all) shrinking.delete(f);

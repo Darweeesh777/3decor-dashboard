@@ -19,6 +19,7 @@ One feature at a time, with the owner's review after each:
 - [x] 2. Quick entry by typing or phone dictation
 - [x] 2b. Expense items (بنود), suggested descriptions, and percentage or fixed fee per project (asked for by the owner)
 - [x] 3. Receipt photos
+- [x] 3b. Fill the expense from the receipt photo (asked for by the owner)
 - [ ] 4. Client statement and payment receipts
 - [ ] 5. WhatsApp reminders
 - [ ] 6. Backup export
@@ -27,6 +28,15 @@ One feature at a time, with the owner's review after each:
 - [ ] Before removing demo data: show the owner the list, take a backup and wait for approval
 
 ## Completed
+
+### 2026-12-26: Reading receipt photos (branch `feature/finance-phase-1`)
+
+- [x] `/transactions/receipt/`: take a photo, it is read inside the browser, the card is filled, and nothing is saved before confirmation
+- [x] Each photo is read twice, as taken and with shadows evened out. A figure is used only if the readings agree; amount and date always carry a "check it" note
+- [x] Checked in Chrome with a made-up receipt: the printed version at a 3° angle with shadow and blur was read correctly. With a handwriting font only the date was read and the amount stayed empty
+- [x] Reader files are served by the app; the production static build was tested
+- [x] No database change; 10 new tests, 151 in total
+- [ ] Not tested yet with real receipts or on the owner's iPhone (speed and accuracy)
 
 ### 2026-12-26: Receipt photos (branch `feature/finance-phase-1`)
 
@@ -109,6 +119,7 @@ One feature at a time, with the owner's review after each:
 
 | Date | Decision | Reason |
 |---|---|---|
+| 2026-12-26 | Receipts are read on the phone with Tesseract, not by an AI or OCR service | Zero running cost, and photos stay private; the price is weak handwriting reading |
 | 2026-12-26 | The company percentage is worked out from expenses, shown on the project page, never stored and never subtracted from the company cash balance | Totals always come from records |
 | 2026-12-26 | Quick entry fills in today, cash and "installment" when the text does not mention a date, payment method or payment type. An unclear one ("last week", "visa") still stays empty | Owner's choice, replacing the earlier rule of leaving both empty; nothing is saved before review |
 | 2026-12-26 | The parser is chosen by `QUICK_ENTRY_PARSER` behind the interface in `finance/parsing/base.py` | Another provider can be added without changing the pages |

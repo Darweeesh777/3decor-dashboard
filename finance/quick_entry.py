@@ -6,6 +6,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from projects.fields import DateInput, MoneyField
+from projects.formatting import format_amount
 from projects.models import Project
 
 from .activity import create_transaction
@@ -13,6 +14,7 @@ from .forms import RECEIPT_ACCEPT, SimilarExpenseMixin
 from .models import ActivityLog, CategoryKeyword, Expense, ExpenseItem, Method, Payment, QuickEntrySubmission, validate_receipt
 from .parsing import ParseContext, ProjectName, get_parser
 from .parsing.base import NOT_MENTIONED
+from .parsing.receipt import UNCLEAR, read_receipt
 
 MAX_TEXT = 2000
 MAX_DRAFTS = 20
@@ -87,14 +89,18 @@ class DraftForm(SimilarExpenseMixin, forms.Form):
         return Expense(item=d["item"], category=d["category"], **common)
 
 
-def parse_text(text):
+def _context():
     words = list(CategoryKeyword.objects.all())
-    context = ParseContext(
+    return ParseContext(
         today=timezone.localdate(),
         projects=[ProjectName(p.pk, p.name, p.client.display_name) for p in Project.objects.select_related("client")],
         keywords={k.key: k.category for k in words if k.category},
         items={k.key: k.item_id for k in words if k.item_id},
     )
+
+
+def parse_text(text):
+    context = _context()
     drafts = get_parser().parse(text, context)
     for d in drafts:  # the owner's choice: what was not mentioned is today, cash and an installment; what was unclear stays empty
         for name, value in (("date", context.today), ("method", Method.CASH.value), ("payment_type", Payment.Type.INSTALLMENT.value)):
@@ -111,6 +117,19 @@ def forms_for(drafts):
         initial["options"] = ",".join(map(str, d.project_options))
         out.append(DraftForm(initial=initial, issues=d.issues, prefix=f"d{i}"))
     return out
+
+
+def blank_card():
+    """An empty expense card for the receipt photo page."""
+    return DraftForm(initial={"kind": "expense"}, issues=UNCLEAR, prefix="d0")
+
+
+def receipt_fields(texts):
+    """What the browser's readings of one photo say: values for the card, and a note for each field to check or fill."""
+    d = read_receipt([t[:MAX_TEXT] for t in texts[:3]], _context())
+    values = {"amount": format_amount(d.amount) if d.amount else "", "date": d.date.isoformat() if d.date else "", "item": d.item or "",
+              "category": d.category, "method": d.method, "description": d.description}
+    return {"values": values, "notes": d.issues}
 
 
 def bound_forms(data, files=None):
